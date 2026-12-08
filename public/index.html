@@ -233,6 +233,23 @@ html.intro .project-info{visibility:hidden}
 }
 
 
+/* Épingles : même carte, même survol que le bouton d’information. */
+.project-card[data-pinnable] .tile{padding-right:100px}
+.project-pin{position:absolute;z-index:4;right:53px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
+.project-pin svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.project-pin[aria-pressed="true"]{color:#982653}
+.project-pin[aria-pressed="true"] svg{fill:currentColor}
+@media (prefers-color-scheme:dark){.project-pin[aria-pressed="true"]{color:#f18cb7}}
+@media (hover:hover) and (pointer:fine){.project-pin:hover svg{transform:scale(1.12)}}
+.project-pin:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+html.intro .project-pin{visibility:hidden}
+.pin-toast{position:fixed;z-index:8;inset:auto 12px max(16px,env(safe-area-inset-bottom));width:fit-content;max-width:calc(100% - 24px);margin:0 auto;padding:10px 14px;border:1px solid var(--glass-rim-low);border-radius:12px;background:var(--bg);color:var(--fg);font-size:13px;line-height:1.4;box-shadow:0 6px 24px var(--glass-drop);pointer-events:none}
+.pin-toast[hidden]{display:none}
+@media (max-width:420px){
+  .project-card[data-pinnable] .tile{gap:10px;padding-left:12px;padding-right:101px}
+  .project-card[data-pinnable] .chip{width:38px;height:38px}
+}
+
 /* Le filtre s’ouvre sous le bouton à droite, sans déplacer les cartes. */
 .project-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:clamp(56px,15vh,136px) 0 clamp(28px,5vh,44px)}
 .project-heading .welcome{margin:0;min-width:0}
@@ -308,8 +325,15 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
     </div>
   </div>
   <p class="sr-only" role="status" id="project-filter-status"></p>
+  <p class="sr-only" role="status" id="project-pin-status"></p>
+  <p class="pin-toast" id="project-pin-toast" aria-hidden="true" hidden></p>
+  <template id="project-pin-template">
+    <button class="project-pin" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v2l-1 1v5l3 3v2H6v-2l3-3V6L8 5z"/><path d="M12 16v5"/></svg>
+    </button>
+  </template>
   <nav class="grid" id="projects" aria-label="Mes projets">
-    <!-- Duplique un bloc <a class="tile glass"> pour ajouter un projet (--color = couleur du projet). -->
+    <!-- Pour ajouter un projet, duplique le bloc .project complet avec un détail à identifiant unique. -->
     <div class="project" data-category="sport">
       <div class="project-card">
     <a class="tile glass" style="--color:#20825d" href="https://routevelo.onrender.com/" target="_blank" rel="noopener noreferrer">
@@ -557,6 +581,82 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
   });
   var status=document.getElementById('project-filter-status');
   var projects=Array.from(document.querySelectorAll('.project'));
+  /* L’URL du projet est la clé, indépendante du titre et de l’ordre des cartes. */
+  var grid=document.getElementById('projects');
+  var template=document.getElementById('project-pin-template');
+  var pinStatus=document.getElementById('project-pin-status');
+  var toast=document.getElementById('project-pin-toast');
+  var pinKey='mael-hub:pinned-projects:v1', maxPins=3, toastTimer;
+  var pinControls=new Map();
+  projects.forEach(function(project){
+    var tile=project.querySelector('.tile');
+    var card=project.querySelector('.project-card');
+    var key=tile.getAttribute('href');
+    if(!key||pinControls.has(key))return;
+    var name=tile.querySelector('.name').textContent.trim();
+    var pin=template.content.firstElementChild.cloneNode(true);
+    pin.setAttribute('aria-label','Épingler : '+name);
+    pin.title='Épingler '+name;
+    card.insertBefore(pin,card.querySelector('.project-info'));
+    card.setAttribute('data-pinnable','');
+    pinControls.set(key,{project:project,button:pin,name:name});
+    pin.addEventListener('click',function(){togglePin(key)});
+  });
+  function parsePins(raw){
+    try{
+      var values=JSON.parse(raw);
+      return Array.isArray(values)?Array.from(new Set(values.filter(function(value){
+        return pinControls.has(value);
+      }))).slice(0,maxPins):[];
+    }catch(error){return []}
+  }
+  var pinned=[];
+  try{pinned=parsePins(localStorage.getItem(pinKey))}catch(error){}
+  function renderPins(){
+    var first=pinned.map(function(key){return pinControls.get(key).project});
+    var pinnedProjects=new Set(first);
+    var order=first.concat(projects.filter(function(project){return !pinnedProjects.has(project)}));
+    var cursor=grid.firstElementChild;
+    order.forEach(function(project,index){
+      if(project===cursor)cursor=cursor.nextElementSibling;
+      else grid.insertBefore(project,cursor);
+      project.querySelector('.project-card').style.setProperty('--i',index);
+    });
+    pinControls.forEach(function(item,key){
+      var isPinned=pinned.indexOf(key)!==-1;
+      item.button.setAttribute('aria-pressed',String(isPinned));
+      item.button.title=(isPinned?'Désépingler ':'Épingler ')+item.name;
+    });
+  }
+  function announcePin(message,visible){
+    pinStatus.textContent=message;
+    clearTimeout(toastTimer);
+    toast.hidden=!visible;
+    if(visible){
+      toast.textContent=message;
+      toastTimer=setTimeout(function(){toast.hidden=true},5500);
+    }
+  }
+  function togglePin(key){
+    var item=pinControls.get(key);
+    var index=pinned.indexOf(key);
+    if(index===-1&&pinned.length>=maxPins){
+      announcePin('3 projets déjà épinglés. Désépingle-en un pour libérer une place.',true);
+      return;
+    }
+    close();
+    if(index===-1)pinned.push(key);
+    else pinned.splice(index,1);
+    var saved=true;
+    try{localStorage.setItem(pinKey,JSON.stringify(pinned))}catch(error){saved=false}
+    var restoreFocus=document.activeElement===item.button;
+    renderPins();
+    if(restoreFocus)item.button.focus({preventScroll:true});
+    var label=item.name+(index===-1?' épinglé. ':' désépinglé. ')+pinned.length+' sur '+maxPins+'.';
+    announcePin(label+(saved?'':' Sauvegarde indisponible dans ce navigateur.'),!saved);
+  }
+  renderPins();
+
   panel.addEventListener('click',function(e){
     var button=e.target.closest('.filter-btn');
     if(!button)return;
