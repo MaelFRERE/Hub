@@ -184,9 +184,9 @@ html.intro .drop .sq-p{animation:join-p 1.05s cubic-bezier(.3,1.5,.5,1) .12s bot
    is-welcome : la goutte s'efface, la phrase apparaît au centre.
    is-settle  : la phrase rejoint sa place, le hub apparaît. */
 html.intro,html.intro body{overflow:hidden}
-html.intro .topbar,html.intro .tile{opacity:0;pointer-events:none}
+html.intro .topbar,html.intro .project-card{opacity:0;pointer-events:none}
 html.intro .topbar{transform:translateY(-10px)}
-html.intro .tile{transform:translateY(18px)}
+html.intro .project-card{transform:translateY(18px)}
 html.intro .welcome{transform:translate(var(--shift,0px),var(--lift,0px)) scale(var(--zoom,1))}
 
 html.is-loading .welcome .w{opacity:0;filter:blur(12px);transform:translateY(.35em)}
@@ -205,7 +205,7 @@ html.is-settle .welcome{transition:transform 1s var(--ease)}
 html.is-settle .topbar{transition:opacity .6s ease .2s,transform .8s var(--ease) .2s}
 html.is-settle .brand .sq-k{animation:join-k .9s cubic-bezier(.3,1.5,.5,1) .35s both}
 html.is-settle .brand .sq-p{animation:join-p .9s cubic-bezier(.3,1.5,.5,1) .35s both}
-html.is-settle .tile{transition:opacity .6s ease calc(var(--i) * 55ms + .3s),transform .9s var(--ease) calc(var(--i) * 55ms + .3s)}
+html.is-settle .project-card{transition:opacity .6s ease calc(var(--i) * 55ms + .3s),transform .9s var(--ease) calc(var(--i) * 55ms + .3s)}
 
 @media (prefers-reduced-motion:reduce){
   .backdrop::after{animation:none}
@@ -328,14 +328,14 @@ html.intro .project-info{visibility:hidden}
   var root=document.documentElement;
   var welcome=document.querySelector('.welcome');
   var glasses=[].slice.call(document.querySelectorAll('.glass'));
-  var tiles=[].slice.call(document.querySelectorAll('.tile'));
+  var cards=[].slice.call(document.querySelectorAll('.project-card'));
 
   /* Durées de l'intro, en millisecondes. */
   var LOAD=1300;   /* chargement de la goutte */
   var READ=1900;   /* temps laissé à la phrase d'accueil */
   var SETTLE=1500; /* arrivée du hub */
 
-  tiles.forEach(function(t,i){t.style.setProperty('--i',i)});
+  cards.forEach(function(card,i){card.style.setProperty('--i',i)});
 
   /* ---- Reflet qui suit le pointeur ---- */
   glasses.forEach(function(g){
