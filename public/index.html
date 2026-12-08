@@ -1,22 +1,371 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Mael</title>
-<link rel="icon" type="image/svg+xml" href="/mael-icon.svg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<title>Mael</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+/* Lance l'intro avant le premier affichage (sauf si l'utilisateur préfère moins d'animations). */
+(function(){
+  var d=document.documentElement;
+  d.classList.add('js');
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    d.classList.add('intro','is-loading');
+    /* Filet de sécurité : si le script principal plante, le hub s'affiche quand même. */
+    window.__introGuard=setTimeout(function(){d.classList.remove('intro','is-loading','is-welcome')},8000);
+  }
+})();
+</script>
 <style>
-:root{color-scheme:light dark;--bg:#f7f7f8;--fg:#19191c;--line:#e4e4e7;--hover:#ededf0}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}main{max-width:560px;margin:0 auto;padding:clamp(48px,12vh,120px) 24px}h1{font-size:clamp(36px,7vw,56px);letter-spacing:-.06em;line-height:1;margin:0 0 42px;font-weight:650}nav{display:grid;gap:4px}a{display:flex;align-items:center;gap:16px;padding:17px 12px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line);border-radius:8px;transition:background .15s}a:hover{background:var(--hover)}a:focus-visible{outline:2px solid #6187ff;outline-offset:3px}.dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--color);color:white;flex:none}.dot svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.name{font-weight:550;font-size:17px}@media(prefers-color-scheme:dark){:root{--bg:#141416;--fg:#f4f4f5;--line:#303035;--hover:#222226}}@media(prefers-reduced-motion:reduce){a{transition:none}}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:42px}.topbar h1{margin:0}.topbar nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}.topbar a{border:0;padding:8px 12px;font-size:14px;font-weight:550;white-space:nowrap}
-nav[aria-label="Mes projets"]{grid-template-columns:minmax(0,1fr)}
-@media (min-width:640px){nav[aria-label="Mes projets"]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}}
-.topbar h1{display:flex;align-items:center;gap:clamp(8px,2vw,14px)}.hub-icon{width:clamp(32px,7vw,46px);height:auto;flex:none;display:block}
+@font-face{font-family:"Geist";src:url("/fonts/geist.woff2") format("woff2");font-weight:100 900;font-display:swap}
+
+/* ---------- Couleurs (même base que le Marketing Dashboard : #09090b) ---------- */
+:root{
+  color-scheme:light dark;
+  --bg:#fafafa;
+  --fg:#09090b;
+  --muted:#5b5b66;
+  --dot:rgba(9,9,11,.13);
+  --light:rgba(255,255,255,.9);
+  --glass-fill:linear-gradient(160deg,rgba(255,255,255,.82),rgba(255,255,255,.5) 45%,rgba(255,255,255,.62));
+  --glass-rim:rgba(255,255,255,1);
+  --glass-rim-low:rgba(9,9,11,.09);
+  --glass-shine:rgba(255,255,255,.9);
+  --glass-drop:rgba(9,9,11,.14);
+  --chip-mix:#000 18%;
+  --lk:#09090b;--lk0:.9;--lk1:.66;--lk2:.8;--lr1:.22;--lcut:.5;--ledge:.2;--lshadow:rgba(9,9,11,.28);
+  --focus:#2563eb;
+  --font:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#09090b;
+    --fg:#fafafa;
+    --muted:#a1a1aa;
+    --dot:rgba(255,255,255,.13);
+    --light:rgba(255,255,255,.11);
+    --glass-fill:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 45%,rgba(255,255,255,.04));
+    --glass-rim:rgba(255,255,255,.3);
+    --glass-rim-low:rgba(255,255,255,.07);
+    --glass-shine:rgba(255,255,255,.09);
+    --glass-drop:rgba(0,0,0,.6);
+    --chip-mix:#fff 42%;
+    --lk:#fff;--lk0:.6;--lk1:.2;--lk2:.36;--lr1:.2;--lcut:.55;--ledge:.3;--lshadow:rgba(0,0,0,.5);
+    --focus:#93b4ff;
+  }
+}
+
+*{box-sizing:border-box}
+html{background:var(--bg);min-height:100%}
+body{margin:0;min-height:100dvh;color:var(--fg);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- Fond : une trame de points et une lueur qui dérive lentement ---------- */
+.backdrop{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.backdrop::before{
+  content:"";position:absolute;inset:0;
+  background-image:radial-gradient(circle,var(--dot) 1px,transparent 1.5px);background-size:22px 22px;background-position:50% 0;
+  -webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 42%,#000 25%,transparent 100%);
+  mask-image:radial-gradient(ellipse 80% 70% at 50% 42%,#000 25%,transparent 100%);
+}
+.backdrop::after{
+  content:"";position:absolute;left:50%;top:38%;width:min(900px,120vw);aspect-ratio:1.5;translate:-50% -50%;
+  background:radial-gradient(closest-side,var(--light),transparent);
+  animation:drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift{from{transform:translate3d(-9%,-5%,0)}to{transform:translate3d(9%,7%,0)}}
+
+/* ---------- Verre liquide ---------- */
+.glass{
+  position:relative;isolation:isolate;border-radius:var(--r,18px);
+  background:var(--glass-fill);
+  -webkit-backdrop-filter:blur(20px) saturate(170%) brightness(1.12);
+  backdrop-filter:blur(20px) saturate(170%) brightness(1.12);
+  box-shadow:inset 0 1px 0 var(--glass-shine),inset 0 10px 16px -14px var(--glass-shine),0 14px 28px -20px var(--glass-drop);
+}
+/* Liseré lumineux, plus vif en haut à gauche et en bas à droite, comme une tranche de verre. */
+.glass::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(140deg,var(--glass-rim),var(--glass-rim-low) 30%,var(--glass-rim-low) 72%,color-mix(in srgb,var(--glass-rim) 55%,transparent));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+}
+/* Reflet à la couleur du projet, qui suit le pointeur. */
+.glass::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;opacity:0;
+  background:radial-gradient(200px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--color,#fff) 26%,transparent),transparent 66%);
+  transition:opacity .3s ease;
+}
+@media (hover:hover){.glass:hover::before{opacity:1}}
+
+/* ---------- Mise en page ---------- */
+main{max-width:760px;margin:0 auto;padding:clamp(20px,4.5vh,44px) clamp(20px,5vw,32px) clamp(48px,10vh,96px)}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;margin:0;font-weight:600;font-size:15px;letter-spacing:-.01em}
+.brand .logo{width:30px;height:30px;margin:-2px 0}
+
+/* ---------- Logo en verre : deux plaques qui s'emboîtent, leur croisement reste vide ---------- */
+.logo{display:block;flex:none;overflow:visible}
+.logo .k0{stop-color:var(--lk);stop-opacity:var(--lk0)}
+.logo .k1{stop-color:var(--lk);stop-opacity:var(--lk1)}
+.logo .k2{stop-color:var(--lk);stop-opacity:var(--lk2)}
+.logo .p0{stop-color:#ff72b6;stop-opacity:.96}
+.logo .p1{stop-color:#f61982;stop-opacity:.8}
+.logo .p2{stop-color:#ff3f9b;stop-opacity:.92}
+.logo .r0{stop-color:#fff;stop-opacity:.95}
+.logo .r1{stop-color:#fff;stop-opacity:var(--lr1)}
+.logo .r2{stop-color:#fff;stop-opacity:.7}
+.logo .rim{fill:none;stroke-width:1.25px;vector-effect:non-scaling-stroke}
+.logo .rim-cut{stroke:rgba(255,255,255,var(--lcut))}
+.logo .edge{fill:none;stroke:#fff;stroke-width:30;opacity:var(--ledge)}
+.logo .cut{fill:#000}
+.logo .halo-k{filter:drop-shadow(0 16px 22px var(--lshadow))}
+.logo .halo-p{filter:drop-shadow(0 18px 34px rgba(246,25,130,.5))}
+.logo .sq{transform-box:fill-box;transform-origin:50% 50%}
+@keyframes join-k{from{transform:translate(140px,-140px) scale(.7);opacity:0}}
+@keyframes join-p{from{transform:translate(-140px,140px) scale(.7);opacity:0}}
+/* Au survol du nom, les carrés s'écartent puis reviennent. */
+.brand .sq{transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+@media (hover:hover){
+  .brand:hover .sq-k{transform:translate(34px,-34px)}
+  .brand:hover .sq-p{transform:translate(-34px,34px)}
+}
+.links{display:flex;gap:4px;margin-right:-10px}
+.links a{padding:6px 10px;border-radius:8px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;transition:color .2s}
+.links a:hover{color:var(--fg)}
+
+.welcome{
+  position:relative;width:fit-content;max-width:12em;margin:clamp(56px,15vh,136px) 0 clamp(28px,5vh,44px);
+  font-weight:500;font-size:clamp(28px,5vw,44px);line-height:1.1;letter-spacing:-.04em;text-wrap:balance;
+  transform-origin:50% 50%;
+}
+.welcome .w{display:inline-block}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.tile{display:flex;align-items:center;gap:14px;padding:14px 18px 14px 14px;transition:transform .5s var(--ease)}
+.tile > *{position:relative;z-index:3}
+.chip{
+  width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;
+  color:color-mix(in srgb,var(--color),var(--chip-mix));
+  background:color-mix(in srgb,var(--color) 15%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color) 32%,transparent);
+}
+.chip svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.name{font-weight:550;font-size:16px;line-height:1.25;letter-spacing:-.012em}
+@media (hover:hover){.tile:hover{transform:translateY(-2px)}}
+.tile:active{transform:scale(.98);transition-duration:.12s}
+
+/* ---------- Chargement : le logo en verre s'assemble, un filet de lumière fait le tour ---------- */
+.loader{display:none}
+html.intro .loader{display:grid;position:fixed;inset:0;z-index:10;place-content:center;justify-items:center;gap:18px;pointer-events:none}
+.drop{width:148px;height:148px;display:grid;place-items:center}
+.drop svg{grid-area:1/1;position:relative;z-index:3}
+.ring{width:100%;height:100%;rotate:-90deg;fill:none;stroke:var(--fg);stroke-linecap:round;stroke-width:1.25;opacity:.85;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p,0))}
+.drop .logo{width:72px;height:72px}
+html.intro .drop .sq-k{animation:join-k 1.05s cubic-bezier(.3,1.5,.5,1) .12s both}
+html.intro .drop .sq-p{animation:join-p 1.05s cubic-bezier(.3,1.5,.5,1) .12s both}
+.count{margin:0;font-size:12px;font-weight:500;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- Séquence d'ouverture ----------
+   is-loading : la goutte se charge.
+   is-welcome : la goutte s'efface, la phrase apparaît au centre.
+   is-settle  : la phrase rejoint sa place, le hub apparaît. */
+html.intro,html.intro body{overflow:hidden}
+html.intro .topbar,html.intro .tile{opacity:0;pointer-events:none}
+html.intro .topbar{transform:translateY(-10px)}
+html.intro .tile{transform:translateY(18px)}
+html.intro .welcome{transform:translate(var(--shift,0px),var(--lift,0px)) scale(var(--zoom,1))}
+
+html.is-loading .welcome .w{opacity:0;filter:blur(12px);transform:translateY(.35em)}
+html.is-welcome .welcome .w{transition:opacity .8s ease,filter .8s ease,transform .9s var(--ease);transition-delay:calc(var(--i) * 80ms + 240ms)}
+
+html.is-welcome .drop{animation:burst .45s cubic-bezier(.5,0,.75,0) forwards}
+html.is-welcome .count{opacity:0;transition:opacity .2s}
+html.is-welcome .loader::after{
+  content:"";grid-area:1/1;width:148px;height:148px;border-radius:50%;border:1px solid var(--glass-rim);
+  animation:ripple .9s .25s var(--ease) both;
+}
+@keyframes burst{35%{transform:scale(1.08)}100%{transform:scale(0);opacity:0}}
+@keyframes ripple{from{transform:scale(.3);opacity:.8}to{transform:scale(2.8);opacity:0}}
+
+html.is-settle .welcome{transition:transform 1s var(--ease)}
+html.is-settle .topbar{transition:opacity .6s ease .2s,transform .8s var(--ease) .2s}
+html.is-settle .brand .sq-k{animation:join-k .9s cubic-bezier(.3,1.5,.5,1) .35s both}
+html.is-settle .brand .sq-p{animation:join-p .9s cubic-bezier(.3,1.5,.5,1) .35s both}
+html.is-settle .tile{transition:opacity .6s ease calc(var(--i) * 55ms + .3s),transform .9s var(--ease) calc(var(--i) * 55ms + .3s)}
+
+@media (prefers-reduced-motion:reduce){
+  .backdrop::after{animation:none}
+  .tile,.glass::before,.links a,.brand .sq{transition:none}
+}
 </style>
-</head><body><main><header class="topbar"><h1><img class="hub-icon" src="/mael-icon.svg" width="46" height="46" alt="">Mael</h1><nav aria-label="Liens utiles"><a href="https://dashboard.render.com/static/srv-daui859srm7s73cc7ea0" target="_blank" rel="noopener noreferrer">Render &#8599;</a><a href="https://github.com/MaelFRERE" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a></nav></header><nav aria-label="Mes projets">
-<!-- Duplique une ligne <a> pour ajouter un projet. -->
-<a href="https://routevelo.onrender.com/" target="_blank" rel="noopener noreferrer"><span class="dot" style="--color:#20825d"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17" r="4"/><circle cx="18.5" cy="17" r="4"/><path d="m5.5 17 5-9 4 9H5.5m5-9H8m6.5 9 2-12H20"/></svg></span><span class="name">Route V&eacute;lo</span></a>
-<a href="https://secret-santa-3-7664.onrender.com/" target="_blank" rel="noopener noreferrer"><span class="dot" style="--color:#bd3b54"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C5 8 6 1 10 4l2 4c7 0 6-7 2-4z"/></svg></span><span class="name">Secret Santa</span></a>
-<a href="https://tri-shooting.onrender.com/" target="_blank" rel="noopener noreferrer"><span class="dot" style="--color:#3169bc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></span><span class="name">Tri Shooting</span></a>
-<a href="https://mael-photo-studio.onrender.com/" target="_blank" rel="noopener noreferrer"><span class="dot" style="--color:#7b55b9"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 16-5-5-6 7"/></svg></span><span class="name">Photo studio</span></a>
-  <a href="https://simulateur-prise-de-vue.onrender.com/" target="_blank" rel="noopener noreferrer"><span class="dot" style="--color:#9a5522"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span><span class="name">Simulateur de prise de vue</span></a>
-  <a href="https://marketing-dashboard-cz3z.onrender.com/" target="_blank" rel="noopener noreferrer"><span class="dot" style="--color:#147783"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 17v-4m5 4V8m5 9V4"/></svg></span><span class="name">Marketing Dashboard</span></a>
-</nav></main></body></html>
+</head>
+<body>
+
+<div class="backdrop" aria-hidden="true"></div>
+
+<div class="loader" role="status">
+  <div class="drop">
+    <svg class="ring" viewBox="0 0 148 148" aria-hidden="true"><circle pathLength="100" cx="74" cy="74" r="73"/></svg>
+    <svg class="logo" viewBox="0 0 472 472" aria-hidden="true"><defs><linearGradient id="hgk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="k0"/><stop offset=".55" class="k1"/><stop offset="1" class="k2"/></linearGradient><linearGradient id="hgp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="p0"/><stop offset=".55" class="p1"/><stop offset="1" class="p2"/></linearGradient><linearGradient id="hgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="r0"/><stop offset=".32" class="r1"/><stop offset=".7" class="r1"/><stop offset="1" class="r2"/></linearGradient><filter id="hb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11"/></filter><mask id="hnp" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p cut"/></mask><mask id="hnk" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k cut"/></mask><clipPath id="hck"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k"/></clipPath><clipPath id="hcp"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p"/></clipPath><clipPath id="hsk"><rect x="118" y="0" width="350" height="350" rx="72" /></clipPath><clipPath id="hsp"><rect x="4" y="121" width="350" height="350" rx="72" /></clipPath></defs><g class="halo-k"><g mask="url(#hnp)"><g class="sq sq-k"><rect x="118" y="0" width="350" height="350" rx="72" fill="url(#hgk)"/><rect x="118" y="0" width="350" height="350" rx="72" class="edge" clip-path="url(#hsk)" filter="url(#hb)"/><rect x="118" y="0" width="350" height="350" rx="72" class="rim" stroke="url(#hgr)"/></g><g clip-path="url(#hck)"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p rim rim-cut"/></g></g></g><g class="halo-p"><g mask="url(#hnk)"><g class="sq sq-p"><rect x="4" y="121" width="350" height="350" rx="72" fill="url(#hgp)"/><rect x="4" y="121" width="350" height="350" rx="72" class="edge" clip-path="url(#hsp)" filter="url(#hb)"/><rect x="4" y="121" width="350" height="350" rx="72" class="rim" stroke="url(#hgr)"/></g><g clip-path="url(#hcp)"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k rim rim-cut"/></g></g></g></svg>
+  </div>
+  <p class="count"><span class="sr-only">Chargement </span><span id="pct">0</span>&nbsp;%</p>
+</div>
+
+<main>
+  <header class="topbar">
+    <p class="brand"><svg class="logo" viewBox="0 0 472 472" aria-hidden="true"><defs><linearGradient id="lgk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="k0"/><stop offset=".55" class="k1"/><stop offset="1" class="k2"/></linearGradient><linearGradient id="lgp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="p0"/><stop offset=".55" class="p1"/><stop offset="1" class="p2"/></linearGradient><linearGradient id="lgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="r0"/><stop offset=".32" class="r1"/><stop offset=".7" class="r1"/><stop offset="1" class="r2"/></linearGradient><filter id="lb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11"/></filter><mask id="lnp" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p cut"/></mask><mask id="lnk" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k cut"/></mask><clipPath id="lck"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k"/></clipPath><clipPath id="lcp"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p"/></clipPath><clipPath id="lsk"><rect x="118" y="0" width="350" height="350" rx="72" /></clipPath><clipPath id="lsp"><rect x="4" y="121" width="350" height="350" rx="72" /></clipPath></defs><g class="halo-k"><g mask="url(#lnp)"><g class="sq sq-k"><rect x="118" y="0" width="350" height="350" rx="72" fill="url(#lgk)"/><rect x="118" y="0" width="350" height="350" rx="72" class="edge" clip-path="url(#lsk)" filter="url(#lb)"/><rect x="118" y="0" width="350" height="350" rx="72" class="rim" stroke="url(#lgr)"/></g><g clip-path="url(#lck)"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p rim rim-cut"/></g></g></g><g class="halo-p"><g mask="url(#lnk)"><g class="sq sq-p"><rect x="4" y="121" width="350" height="350" rx="72" fill="url(#lgp)"/><rect x="4" y="121" width="350" height="350" rx="72" class="edge" clip-path="url(#lsp)" filter="url(#lb)"/><rect x="4" y="121" width="350" height="350" rx="72" class="rim" stroke="url(#lgr)"/></g><g clip-path="url(#lcp)"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k rim rim-cut"/></g></g></g></svg>Mael</p>
+    <nav class="links" aria-label="Liens utiles">
+      <a href="https://dashboard.render.com/static/srv-daui859srm7s73cc7ea0" target="_blank" rel="noopener noreferrer">Render &#8599;</a>
+      <a href="https://github.com/MaelFRERE" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>
+    </nav>
+  </header>
+
+  <!-- La phrase d'accueil : modifie le texte ici. -->
+  <h1 class="welcome">Bienvenue dans mon hub de projets</h1>
+
+  <nav class="grid" aria-label="Mes projets">
+    <!-- Duplique un bloc <a class="tile glass"> pour ajouter un projet (--color = couleur du projet). -->
+    <a class="tile glass" style="--color:#20825d" href="https://routevelo.onrender.com/" target="_blank" rel="noopener noreferrer">
+      <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17" r="4"/><circle cx="18.5" cy="17" r="4"/><path d="m5.5 17 5-9 4 9H5.5m5-9H8m6.5 9 2-12H20"/></svg></span>
+      <span class="name">Route V&eacute;lo</span>
+    </a>
+    <a class="tile glass" style="--color:#bd3b54" href="https://secret-santa-3-7664.onrender.com/" target="_blank" rel="noopener noreferrer">
+      <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C5 8 6 1 10 4l2 4c7 0 6-7 2-4z"/></svg></span>
+      <span class="name">Secret Santa</span>
+    </a>
+    <a class="tile glass" style="--color:#3169bc" href="https://tri-shooting.onrender.com/" target="_blank" rel="noopener noreferrer">
+      <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></span>
+      <span class="name">Tri Shooting</span>
+    </a>
+    <a class="tile glass" style="--color:#7b55b9" href="https://mael-photo-studio.onrender.com/" target="_blank" rel="noopener noreferrer">
+      <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 16-5-5-6 7"/></svg></span>
+      <span class="name">Photo studio</span>
+    </a>
+    <a class="tile glass" style="--color:#9a5522" href="https://simulateur-prise-de-vue.onrender.com/" target="_blank" rel="noopener noreferrer">
+      <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+      <span class="name">Simulateur de prise de vue</span>
+    </a>
+    <a class="tile glass" style="--color:#147783" href="https://marketing-dashboard-cz3z.onrender.com/" target="_blank" rel="noopener noreferrer">
+      <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 17v-4m5 4V8m5 9V4"/></svg></span>
+      <span class="name">Marketing Dashboard</span>
+    </a>
+  </nav>
+</main>
+
+<script>
+(function(){
+  'use strict';
+  var root=document.documentElement;
+  var welcome=document.querySelector('.welcome');
+  var glasses=[].slice.call(document.querySelectorAll('.glass'));
+  var tiles=[].slice.call(document.querySelectorAll('.tile'));
+
+  /* Durées de l'intro, en millisecondes. */
+  var LOAD=1300;   /* chargement de la goutte */
+  var READ=1900;   /* temps laissé à la phrase d'accueil */
+  var SETTLE=1500; /* arrivée du hub */
+
+  tiles.forEach(function(t,i){t.style.setProperty('--i',i)});
+
+  /* ---- Reflet qui suit le pointeur ---- */
+  glasses.forEach(function(g){
+    g.addEventListener('pointermove',function(e){
+      var r=g.getBoundingClientRect();
+      g.style.setProperty('--mx',(e.clientX-r.left)+'px');
+      g.style.setProperty('--my',(e.clientY-r.top)+'px');
+    });
+  });
+
+  /* ---- Intro ---- */
+  if(!root.classList.contains('intro'))return;
+
+  var loader=document.querySelector('.loader');
+  var drop=document.querySelector('.drop');
+  var pct=document.getElementById('pct');
+  var timers=[],done=false,stage=0;
+
+  /* Découpe la phrase en mots pour les faire apparaître un par un. */
+  var words=welcome.textContent.trim().split(/\s+/);
+  welcome.setAttribute('aria-label',words.join(' '));
+  welcome.innerHTML=words.map(function(w,i){
+    return '<span class="w" aria-hidden="true" style="--i:'+i+'">'+w.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>';
+  }).join(' ');
+
+  /* Place la phrase au centre de l'écran tant que l'intro dure. */
+  var spans=[].slice.call(welcome.querySelectorAll('.w'));
+  function centre(){
+    var top=0,left=0,el=welcome;
+    while(el){top+=el.offsetTop;left+=el.offsetLeft;el=el.offsetParent}
+    /* Largeur réelle du texte (le bloc peut être plus large que ses lignes). */
+    var min=Infinity,max=0;
+    spans.forEach(function(sp){min=Math.min(min,sp.offsetLeft);max=Math.max(max,sp.offsetLeft+sp.offsetWidth)});
+    var mid=(min+max)/2,width=max-min;
+    welcome.style.transformOrigin=mid.toFixed(1)+'px 50%';
+    welcome.style.setProperty('--shift',(innerWidth/2-(left+mid)).toFixed(1)+'px');
+    welcome.style.setProperty('--lift',(innerHeight/2-(top+welcome.offsetHeight/2)).toFixed(1)+'px');
+    welcome.style.setProperty('--zoom',Math.min(1.2,(innerWidth-40)/width).toFixed(3));
+  }
+  centre();
+  addEventListener('resize',centre);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(!done)centre()});
+
+  function later(fn,ms){timers.push(setTimeout(fn,ms))}
+
+  function showWelcome(){
+    if(stage>=1)return;stage=1;
+    root.classList.remove('is-loading');
+    root.classList.add('is-welcome');
+    later(settle,READ);
+  }
+  function settle(){
+    if(stage>=2)return;stage=2;
+    timers.forEach(clearTimeout);timers=[];
+    clearTimeout(window.__introGuard);
+    root.classList.add('is-settle');
+    root.classList.remove('intro','is-loading','is-welcome');
+    removeEventListener('resize',centre);
+    setTimeout(finish,SETTLE);
+  }
+  function finish(){
+    done=true;
+    root.classList.remove('is-settle');
+    if(loader)loader.remove();
+  }
+
+  /* Un clic, un appui ou une touche passe l'intro. */
+  function skip(){settle();removeEventListener('pointerdown',skip);removeEventListener('keydown',skip)}
+  addEventListener('pointerdown',skip);
+  addEventListener('keydown',skip);
+
+  /* La goutte se charge ; on attend aussi que la police soit prête (2,5 s au plus). */
+  var fontsReady=false;
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){fontsReady=true})}else{fontsReady=true}
+  var t0=performance.now();
+  function tick(now){
+    if(stage>0)return;
+    var t=Math.min(1,(now-t0)/LOAD);
+    var eased=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    var cap=(fontsReady||now-t0>2500)?100:92;
+    var p=Math.min(cap,eased*100);
+    drop.style.setProperty('--p',p.toFixed(1));
+    pct.textContent=Math.round(p);
+    if(p>=100){later(showWelcome,160)}else{requestAnimationFrame(tick)}
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
