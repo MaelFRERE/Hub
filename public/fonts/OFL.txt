@@ -1,0 +1,1 @@
+Geist: https://github.com/vercel/geist-font/blob/main/OFL.txt
