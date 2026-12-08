@@ -214,20 +214,18 @@ html.is-settle .tile{transition:opacity .6s ease calc(var(--i) * 55ms + .3s),tra
   .tile,.glass::before,.links a,.brand .sq{transition:none}
 }
 
-/* Détails des projets : aperçu souris ou ouverture explicite au clavier et au toucher. */
+/* Détails des projets : ouverture via le bouton, sans déclenchement au survol. */
 .project{position:relative;min-width:0;display:flex;flex-direction:column}
 .project[data-open]{z-index:5}
 .project-card{position:relative;flex:1;display:grid;min-width:0}
 .project .tile{box-sizing:border-box;padding-right:60px}
 .project-info{position:absolute;z-index:4;right:9px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
 .project-info[hidden],.project-detail[hidden]{display:none}
-.project-info:is(:hover,[aria-expanded="true"]){color:var(--fg);background:var(--glass-rim-low)}
+@media (hover:hover) and (pointer:fine){.project-info:hover svg{transform:scale(1.12)}}
 .project-info:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .project-info svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round}
 .project-detail{margin:0;padding:12px 14px;border:1px solid var(--glass-rim-low);border-radius:14px;background:var(--bg);color:var(--fg);font-size:13px;line-height:1.5;overflow-wrap:anywhere;box-shadow:0 12px 25px -19px var(--glass-drop)}
 html.intro .project-info{visibility:hidden}
-html.is-settle .project-info{animation:project-info-in .35s .35s both}
-@keyframes project-info-in{from{opacity:0}to{opacity:1}}
 @media (hover:hover) and (pointer:fine){
   .project-detail{position:absolute;top:100%;left:0;right:0}
   .project[data-up] .project-detail{top:auto;bottom:100%}
@@ -429,7 +427,7 @@ html.is-settle .project-info{animation:project-info-in .35s .35s both}
 (function(){
   'use strict';
   var mouse=matchMedia('(hover:hover) and (pointer:fine)');
-  var active=null, pinned=false;
+  var active=null;
   function setExpanded(project,expanded){
     var button=project.querySelector('.project-info');
     var panel=project.querySelector('.project-detail');
@@ -447,35 +445,23 @@ html.is-settle .project-info{animation:project-info-in .35s .35s both}
   function close(){
     if(active)setExpanded(active,false);
     active=null;
-    pinned=false;
   }
-  function open(project,keep){
+  function open(project){
     if(active!==project){
       close();
       active=project;
     }
-    pinned=keep;
     setExpanded(project,true);
   }
   document.querySelectorAll('.project').forEach(function(project){
-    var button=project.querySelector('.project-info'), timer;
+    var button=project.querySelector('.project-info');
     button.hidden=false;
-    project.addEventListener('pointerenter',function(e){
-      if(!mouse.matches||e.pointerType!=='mouse'||document.documentElement.classList.contains('intro'))return;
-      timer=setTimeout(function(){if(!pinned)open(project,false)},130);
-    });
-    project.addEventListener('pointerleave',function(e){
-      if(e.pointerType!=='mouse')return;
-      clearTimeout(timer);
-      if(active===project&&!pinned)close();
-    });
     button.addEventListener('click',function(){
-      clearTimeout(timer);
       if(active===project)close();
-      else open(project,true);
+      else open(project);
     });
     project.addEventListener('focusout',function(e){
-      if(active===project&&pinned&&e.relatedTarget&&!project.contains(e.relatedTarget))close();
+      if(active===project&&e.relatedTarget&&!project.contains(e.relatedTarget))close();
     });
   });
   document.addEventListener('pointerdown',function(e){
