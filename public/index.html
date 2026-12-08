@@ -232,18 +232,31 @@ html.intro .project-info{visibility:hidden}
   .project[data-up] .project-detail{top:auto;bottom:100%}
 }
 
-/* Filtres : une barre en verre, des contrôles lisibles même sur petit écran. */
-.filters{position:relative;display:flex;flex-wrap:wrap;gap:4px;padding:5px;margin:0 0 14px;--r:19px}
-.filters[hidden],.project[hidden]{display:none}
-.filter-btn{position:relative;z-index:3;display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:6px 12px;border:1px solid transparent;border-radius:13px;font:550 13px/1.2 var(--font);color:var(--muted);background:transparent;text-align:center;cursor:pointer}
+
+/* Le filtre s’ouvre sous le bouton à droite, sans déplacer les cartes. */
+.project-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:clamp(56px,15vh,136px) 0 clamp(28px,5vh,44px)}
+.project-heading .welcome{margin:0;min-width:0}
+.filters{position:relative;flex:none;margin-left:auto;z-index:6}
+.filters[hidden],.filter-panel[hidden],.project[hidden]{display:none}
+.filter-trigger{--r:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 11px;border:1px solid var(--glass-rim-low);color:var(--fg);font:550 13px/1.2 var(--font);cursor:pointer}
+.filter-trigger > *{position:relative;z-index:3}
+.filter-trigger svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.filter-trigger .filter-arrow{width:12px;height:12px}
+.filter-trigger[aria-expanded="true"] .filter-arrow{transform:rotate(180deg)}
+.filter-trigger[data-filtered]{border-color:#d96699}
+.filter-trigger[data-filtered] .filter-icon{color:#d2558e}
+.filter-panel{--r:17px;position:absolute;top:calc(100% + 8px);right:0;width:min(254px,calc(100vw - 40px));box-sizing:border-box;display:grid;gap:3px;padding:6px;border:1px solid var(--glass-rim-low);background-color:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 12px 30px rgba(0,0,0,.24)}
+.filter-btn{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:6px 10px;border:1px solid transparent;border-radius:11px;font:550 13px/1.2 var(--font);color:var(--muted);background:transparent;text-align:left;cursor:pointer}
 .filter-btn[aria-pressed="true"]{color:var(--fg);border-color:color-mix(in srgb,#d96699 42%,var(--glass-rim-low));background:color-mix(in srgb,#e780af 19%,transparent);box-shadow:inset 0 1px 0 var(--glass-shine)}
+.filter-btn[aria-pressed="true"]::after{content:"";flex:none;width:9px;height:5px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg) translateY(-2px);margin-right:2px}
 @media (hover:hover) and (pointer:fine){
-  .filter-btn[aria-pressed="false"]:hover{color:var(--fg);background:#e4e4e7;border-color:#52525b}
+  .filter-trigger:hover,.filter-btn[aria-pressed="false"]:hover{color:var(--fg);background:#e4e4e7;border-color:#52525b}
 }
 @media (hover:hover) and (pointer:fine) and (prefers-color-scheme:dark){
-  .filter-btn[aria-pressed="false"]:hover{background:#36363f;border-color:#a1a1aa}
+  .filter-trigger:hover,.filter-btn[aria-pressed="false"]:hover{background:#36363f;border-color:#a1a1aa}
 }
-.filter-btn:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.filter-trigger:focus-visible,.filter-btn:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+@media (max-width:599px){.project-heading{flex-direction:column;align-items:stretch;gap:12px}.filters{align-self:flex-end}}
 html.intro .filters{opacity:0;visibility:hidden;pointer-events:none}
 html.is-settle .filters{transition:opacity .55s ease .18s}
 @media (prefers-reduced-motion:reduce){html.is-settle .filters{transition:none}}
@@ -271,14 +284,23 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
   </header>
 
   <!-- La phrase d'accueil : modifie le texte ici. -->
-  <h1 class="welcome">Bienvenue dans mon hub de projets</h1>
-
-  <div class="filters glass" role="group" aria-label="Filtrer les projets" hidden>
+  <div class="project-heading">
+    <h1 class="welcome">Bienvenue dans mon hub de projets</h1>
+    <div class="filters" hidden>
+      <button class="filter-trigger glass" type="button" aria-expanded="false" aria-controls="filter-panel">
+        <svg class="filter-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+        <span>Filtres</span>
+        <span id="current-project-filter" class="sr-only"></span>
+        <svg class="filter-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="filter-panel glass" id="filter-panel" role="group" aria-label="Filtrer les projets" hidden>
     <button class="filter-btn" type="button" data-filter="all" aria-pressed="true" aria-controls="projects">Tous</button>
     <button class="filter-btn" type="button" data-filter="sport" aria-pressed="false" aria-controls="projects">Sport</button>
     <button class="filter-btn" type="button" data-filter="photo" aria-pressed="false" aria-controls="projects">Photographie</button>
     <button class="filter-btn" type="button" data-filter="marketing" aria-pressed="false" aria-controls="projects">Marketing / Communication</button>
     <button class="filter-btn" type="button" data-filter="other" aria-pressed="false" aria-controls="projects">Autre</button>
+      </div>
+    </div>
   </div>
   <p class="sr-only" role="status" id="project-filter-status"></p>
   <nav class="grid" id="projects" aria-label="Mes projets">
@@ -491,14 +513,33 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
   });
 
   var filters=document.querySelector('.filters');
-  var buttons=Array.from(filters.querySelectorAll('.filter-btn'));
+  var trigger=filters.querySelector('.filter-trigger');
+  var panel=filters.querySelector('.filter-panel');
+  var current=document.getElementById('current-project-filter');
+  var buttons=Array.from(panel.querySelectorAll('.filter-btn'));
+  function setMenu(expanded,restoreFocus){
+    trigger.setAttribute('aria-expanded',String(expanded));
+    panel.hidden=!expanded;
+    if(restoreFocus)trigger.focus();
+  }
+  trigger.addEventListener('click',function(){
+    var expanded=panel.hidden;
+    if(expanded)close();
+    setMenu(expanded,false);
+  });
+  filters.addEventListener('focusout',function(e){
+    if(!panel.hidden&&e.relatedTarget&&!filters.contains(e.relatedTarget))setMenu(false,false);
+  });
   var status=document.getElementById('project-filter-status');
   var projects=Array.from(document.querySelectorAll('.project'));
-  filters.addEventListener('click',function(e){
+  panel.addEventListener('click',function(e){
     var button=e.target.closest('.filter-btn');
-    if(!button||button.getAttribute('aria-pressed')==='true')return;
+    if(!button)return;
+    if(button.getAttribute('aria-pressed')==='true'){setMenu(false,true);return}
     close();
     var category=button.dataset.filter;
+    trigger.toggleAttribute('data-filtered',category!=='all');
+    current.textContent=category==='all'?'':' : '+button.textContent.trim();
     buttons.forEach(function(item){item.setAttribute('aria-pressed',String(item===button))});
     var count=0;
     projects.forEach(function(project){
@@ -507,13 +548,17 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
       if(match)count++;
     });
     status.textContent=count===0?'Aucun projet affiché.':count+(count===1?' projet affiché.':' projets affichés.');
+    setMenu(false,true);
   });
   filters.hidden=false;
   document.addEventListener('pointerdown',function(e){
+    if(!panel.hidden&&!filters.contains(e.target))setMenu(false,false);
     if(active&&!active.contains(e.target))close();
   });
   document.addEventListener('keydown',function(e){
-    if(e.key==='Escape'&&active){close();e.preventDefault()}
+    if(e.key!=='Escape')return;
+    if(!panel.hidden){setMenu(false,true);e.preventDefault();return}
+    if(active){close();e.preventDefault()}
   });
 })();
 </script>
