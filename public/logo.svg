@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 472 472">
+<style>.k{fill:#000}@media (prefers-color-scheme:dark){.k{fill:#fff}}</style>
+<defs>
+<mask id="a" maskUnits="userSpaceOnUse" x="0" y="0" width="472" height="472"><rect width="472" height="472" fill="#fff"/><rect x="4" y="121" width="350" height="350" rx="72" fill="#000"/></mask>
+<mask id="b" maskUnits="userSpaceOnUse" x="0" y="0" width="472" height="472"><rect width="472" height="472" fill="#fff"/><rect x="118" y="0" width="350" height="350" rx="72" fill="#000"/></mask>
+</defs>
+<g mask="url(#a)"><rect class="k" x="118" y="0" width="350" height="350" rx="72"/></g>
+<g mask="url(#b)"><rect x="4" y="121" width="350" height="350" rx="72" fill="#f61982"/></g>
+</svg>
