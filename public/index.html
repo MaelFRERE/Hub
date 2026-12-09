@@ -284,7 +284,7 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 @media (prefers-reduced-motion:reduce){html.is-settle .filters{transition:none}}
 
 /* ---------- Mode veille : le logo en verre sur fond noir ----------
-   Il s'ouvre uniquement depuis le logo de l'en-tête ; un clic, un toucher ou Échap ramène au hub.
+   Il s'ouvre depuis le logo ou après 5 minutes d'inactivité ; un clic, un toucher ou Échap ramène au hub.
    Réglages en tête de .veille : --veille-vie (ampleur des mouvements), --veille-relief (profondeur),
    --veille-fondu (entrée et sortie) et --veille-taille (taille du logo). */
 .brand-logo{position:relative;display:block;flex:none;width:30px;height:30px;margin:-2px 0;padding:0;border:0;border-radius:9px;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:manipulation}
@@ -299,7 +299,9 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 .veille{
   --veille-vie:.8;      /* ampleur des mouvements : 0.4 très calme, 1.8 très vif */
   --veille-relief:2.5;  /* profondeur du verre : 0 à plat, 2.5 très marquée */
-  --veille-fondu:.5s;   /* fondu d'entrée et de sortie */
+  --veille-fondu:.5s;   /* retour au hub */
+  --veille-noir:1.15s; /* extinction progressive de l'écran */
+  --veille-logo-fondu:.65s;
   --veille-taille:clamp(116px,30vmin,188px);
   /* Regard du logo, posé par le script : --px et --py vont de -1 à 1, --near de 0 à 1 quand le curseur s'approche. */
   --px:0;--py:0;--near:0;
@@ -310,11 +312,14 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }
 .veille[hidden]{display:none}
-.veille.is-on{opacity:1}
+.veille.is-on{opacity:1;transition-duration:var(--veille-noir)}
 /* Toute la surface ramène au hub. */
 .veille-exit{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;cursor:default;outline:0;-webkit-appearance:none;appearance:none;touch-action:none}
 /* Le logo vit : il pivote, flotte, bascule et respire, chaque mouvement à son rythme, sans jamais repartir de zéro. */
-.veille-stage{width:var(--veille-taille);height:var(--veille-taille);perspective:calc(var(--veille-taille)*5.357);pointer-events:none;animation:veille-turn 8.5s ease-in-out infinite alternate,veille-float 3.9s ease-in-out infinite alternate}
+.veille-stage{opacity:0;transition:opacity var(--veille-logo-fondu) ease;
+  width:var(--veille-taille);height:var(--veille-taille);perspective:calc(var(--veille-taille)*5.357);pointer-events:none;animation:veille-turn 8.5s ease-in-out infinite alternate,veille-float 3.9s ease-in-out infinite alternate}
+.veille.is-logo .veille-stage{opacity:1}
+.veille:not(.is-logo) .veille-stage,.veille:not(.is-logo) .veille-stage *{animation:none}
 .veille-aim,.veille-logo{width:100%;height:100%;transform-style:preserve-3d}
 /* Il se tourne vers le curseur, se penche un peu de son côté et gonfle quand on s'approche. */
 .veille-aim{transform:translate3d(calc(var(--px)*16px),calc(var(--py)*12px),0) rotateX(calc(var(--py)*-20deg)) rotateY(calc(var(--px)*24deg)) scale(calc(1 + var(--near)*.07))}
@@ -341,7 +346,7 @@ html.veille-on{background:#000}
 html.veille-on .backdrop::after{animation-play-state:paused}
 /* « Réduire les animations » : le logo fixe, à plat, sans mouvement ni réaction au curseur. */
 @media (prefers-reduced-motion:reduce){
-  .veille{--veille-fondu:.25s}
+  .veille{--veille-fondu:.2s;--veille-noir:.2s;--veille-logo-fondu:.2s}
   .veille-stage,.veille-logo,.veille .veille-lay,.veille .sq{animation:none}
   .veille-aim,.veille .veille-lay{transform:none}
   .veille .veille-dos{display:none}
@@ -870,23 +875,20 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   }
   function rest(){aim.x=aim.y=aim.n=0;follow()}
 
-  function inForeground(){return document.visibilityState==='visible'&&document.hasFocus()}
+  function hubVisible(){return document.visibilityState==='visible'}
   function stopIdleTimer(){
     if(idleTimer!==null){clearTimeout(idleTimer);idleTimer=null}
   }
   function checkIdle(){
     idleTimer=null;
-    if(state||!inForeground())return;
+    if(state||!hubVisible())return;
     var remaining=IDLE_DELAY-(performance.now()-lastActivity);
     if(remaining>0){idleTimer=setTimeout(checkIdle,remaining);return}
-    // Ne pas voler le focus d'un champ, notamment pendant la connexion au panneau privé.
-    var active=document.activeElement;
-    if(active&&(active.isContentEditable||active.matches('input,textarea,select')))return;
     if(root.classList.contains('intro')){idleTimer=setTimeout(checkIdle,1000);return}
     open();
   }
   function noteActivity(e){
-    if((e&&!e.isTrusted)||state||!inForeground())return;
+    if((e&&!e.isTrusted)||state||!hubVisible())return;
     lastActivity=performance.now();
     // Une seule minuterie : les mouvements fréquents ne recréent pas de timer.
     if(idleTimer===null)idleTimer=setTimeout(checkIdle,IDLE_DELAY);
@@ -914,7 +916,10 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     exit.focus({preventScroll:true});
     if(main)main.inert=true;
     document.addEventListener('keydown',onKey,true);
-    timer=setTimeout(function(){root.classList.add('veille-on')},fade());
+    timer=setTimeout(function(){
+      root.classList.add('veille-on');
+      layer.classList.add('is-logo');
+    },fade()+(calm.matches?0:100));
     /* Ouverte à la souris : le logo se tourne tout de suite vers le curseur. */
     size=stage.offsetWidth||168;
     if(!keys&&pointer==='mouse')look(e.clientX,e.clientY);
@@ -934,11 +939,12 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     /* Le focus retourne d'où il vient ; après un clic sur le logo, il s'efface simplement, sans contour sur le logo. */
     if(back&&back!==document.body&&back.focus&&document.contains(back)&&(keys||back!==opener))back.focus({preventScroll:true});
     else exit.blur();
-    var wait=fade();
     layer.classList.remove('is-on');
+    var wait=fade();
     /* La couche reste en place le temps du fondu : un double toucher n'atteint pas le hub. */
     timer=setTimeout(function(){
       layer.hidden=true;
+      layer.classList.remove('is-logo');
       root.classList.remove('veille-lock');
       root.style.removeProperty('--veille-barre');
       state=0;
@@ -971,8 +977,6 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     document.addEventListener(type,noteActivity,{capture:true,passive:true});
   });
   document.addEventListener('visibilitychange',resetIdle);
-  window.addEventListener('blur',stopIdleTimer);
-  window.addEventListener('focus',resetIdle);
   window.addEventListener('pagehide',stopIdleTimer);
   window.addEventListener('pageshow',resetIdle);
   resetIdle();
