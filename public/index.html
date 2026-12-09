@@ -113,6 +113,13 @@ main{max-width:760px;margin:0 auto;padding:clamp(20px,4.5vh,44px) clamp(20px,5vw
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:flex;align-items:center;gap:10px;margin:0;font-weight:600;font-size:15px;letter-spacing:-.01em}
 .brand .logo{width:30px;height:30px;margin:-2px 0}
+.topbar-right{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px 12px;min-width:0}
+.veille-setting{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-left:9px;border:1px solid color-mix(in srgb,var(--fg) 20%,transparent);border-radius:13px;background:color-mix(in srgb,var(--bg) 94%,var(--fg));color:var(--muted);font:550 12px/1.2 var(--font);white-space:nowrap}
+.veille-setting:focus-within{border-color:var(--focus)}
+.veille-setting select{min-height:42px;padding:4px 7px 4px 1px;border:0;border-radius:12px;background:transparent;color:var(--fg);font:600 16px/1.2 var(--font);cursor:pointer}
+.veille-setting select:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.veille-setting option{color:var(--fg);background:var(--bg)}
+@media (max-width:479px){.topbar-right{flex-direction:column;align-items:flex-end;gap:3px}.topbar{align-items:flex-start}}
 
 /* ---------- Logo en verre : deux plaques qui s'emboîtent, leur croisement reste vide ---------- */
 .logo{display:block;flex:none;overflow:visible}
@@ -284,7 +291,7 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 @media (prefers-reduced-motion:reduce){html.is-settle .filters{transition:none}}
 
 /* ---------- Mode veille : le logo en verre sur fond noir ----------
-   Il s'ouvre depuis le logo ou après 5 minutes d'inactivité ; un clic, un toucher ou Échap ramène au hub.
+   Il s'ouvre depuis le logo ou après le délai d'inactivité choisi ; un clic, un toucher ou Échap ramène au hub.
    Réglages en tête de .veille : --veille-vie (ampleur des mouvements), --veille-relief (profondeur),
    --veille-fondu (entrée et sortie) et --veille-taille (taille du logo). */
 .brand-logo{position:relative;display:block;flex:none;width:30px;height:30px;margin:-2px 0;padding:0;border:0;border-radius:9px;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:manipulation}
@@ -400,10 +407,23 @@ html.veille-on .backdrop::after{animation-play-state:paused}
 
   <header class="topbar">
     <p class="brand"><button class="brand-logo" type="button" aria-label="Activer le mode veille" aria-haspopup="dialog" aria-controls="veille"><svg class="logo" viewBox="0 0 472 472" aria-hidden="true"><defs><linearGradient id="lgk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="k0"/><stop offset=".55" class="k1"/><stop offset="1" class="k2"/></linearGradient><linearGradient id="lgp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="p0"/><stop offset=".55" class="p1"/><stop offset="1" class="p2"/></linearGradient><linearGradient id="lgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="r0"/><stop offset=".32" class="r1"/><stop offset=".7" class="r1"/><stop offset="1" class="r2"/></linearGradient><filter id="lb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11"/></filter><mask id="lnp" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p cut"/></mask><mask id="lnk" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k cut"/></mask><clipPath id="lck"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k"/></clipPath><clipPath id="lcp"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p"/></clipPath><clipPath id="lsk"><rect x="118" y="0" width="350" height="350" rx="72" /></clipPath><clipPath id="lsp"><rect x="4" y="121" width="350" height="350" rx="72" /></clipPath></defs><g class="halo-k"><g mask="url(#lnp)"><g class="sq sq-k"><rect x="118" y="0" width="350" height="350" rx="72" fill="url(#lgk)"/><rect x="118" y="0" width="350" height="350" rx="72" class="edge" clip-path="url(#lsk)" filter="url(#lb)"/><rect x="118" y="0" width="350" height="350" rx="72" class="rim" stroke="url(#lgr)"/></g><g clip-path="url(#lck)"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p rim rim-cut"/></g></g></g><g class="halo-p"><g mask="url(#lnk)"><g class="sq sq-p"><rect x="4" y="121" width="350" height="350" rx="72" fill="url(#lgp)"/><rect x="4" y="121" width="350" height="350" rx="72" class="edge" clip-path="url(#lsp)" filter="url(#lb)"/><rect x="4" y="121" width="350" height="350" rx="72" class="rim" stroke="url(#lgr)"/></g><g clip-path="url(#lcp)"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k rim rim-cut"/></g></g></g></svg></button>Mael</p>
-    <nav class="links" aria-label="Liens utiles">
-      <a href="https://dashboard.render.com/static/srv-daui859srm7s73cc7ea0" target="_blank" rel="noopener noreferrer">Render &#8599;</a>
-      <a href="https://github.com/MaelFRERE" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>
-    </nav>
+    <div class="topbar-right">
+      <nav class="links" aria-label="Liens utiles">
+        <a href="https://dashboard.render.com/static/srv-daui859srm7s73cc7ea0" target="_blank" rel="noopener noreferrer">Render &#8599;</a>
+        <a href="https://github.com/MaelFRERE" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>
+      </nav>
+      <div class="veille-setting">
+        <label for="veille-delai">Délai de veille</label>
+        <select id="veille-delai">
+          <option value="30">30 s</option>
+          <option value="300" selected>5 min</option>
+          <option value="1800">30 min</option>
+          <option value="3600">1 h</option>
+          <option value="10800">3 h</option>
+          <option value="0">Jamais</option>
+        </select>
+      </div>
+    </div>
   </header>
 
   <!-- La phrase d'accueil : modifie le texte ici. -->
@@ -815,7 +835,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
 })();
 </script>
 <script>
-/* ---- Mode veille : depuis le logo ou après 5 min sans interaction ; sortie au clic, au toucher ou avec Échap ---- */
+/* ---- Mode veille : depuis le logo ou après le délai choisi sans interaction ; sortie au clic, au toucher ou avec Échap ---- */
 (function(){
   'use strict';
   var root=document.documentElement;
@@ -828,7 +848,23 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   var calm=matchMedia('(prefers-reduced-motion: reduce)');
   var tints=[].slice.call(document.querySelectorAll('meta[name="theme-color"]'));
   var tintWas=tints.map(function(m){return m.getAttribute('content')});
-  var IDLE_DELAY=5*60*1000;
+  var setting=document.getElementById('veille-delai');
+  var delayKey='mael-hub:idle-delay:v1';
+  var options=setting?[].map.call(setting.options,function(option){return option.value}):[];
+  var idleDelay=5*60*1000;
+  if(setting){
+    try{
+      var saved=localStorage.getItem(delayKey);
+      if(options.indexOf(saved)!==-1)setting.value=saved;
+    }catch(e){/* Le réglage reste utilisable même sans stockage. */}
+    idleDelay=Number(setting.value)*1000;
+    setting.addEventListener('change',function(){
+      if(options.indexOf(setting.value)===-1)return;
+      idleDelay=Number(setting.value)*1000;
+      try{localStorage.setItem(delayKey,setting.value)}catch(e){}
+      resetIdle();
+    });
+  }
   var idleTimer=null,lastActivity=0;
   var GUARD=400; /* un double clic sur le logo ne referme pas la veille aussitôt */
   var state=0;   /* 0 : hub affiché · 1 : veille ouverte · 2 : veille en train de s'effacer */
@@ -881,17 +917,17 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   }
   function checkIdle(){
     idleTimer=null;
-    if(state||!hubVisible())return;
-    var remaining=IDLE_DELAY-(performance.now()-lastActivity);
+    if(!idleDelay||state||!hubVisible())return;
+    var remaining=idleDelay-(performance.now()-lastActivity);
     if(remaining>0){idleTimer=setTimeout(checkIdle,remaining);return}
     if(root.classList.contains('intro')){idleTimer=setTimeout(checkIdle,1000);return}
     open();
   }
   function noteActivity(e){
-    if((e&&!e.isTrusted)||state||!hubVisible())return;
+    if(!idleDelay||(e&&!e.isTrusted)||state||!hubVisible())return;
     lastActivity=performance.now();
     // Une seule minuterie : les mouvements fréquents ne recréent pas de timer.
-    if(idleTimer===null)idleTimer=setTimeout(checkIdle,IDLE_DELAY);
+    if(idleTimer===null)idleTimer=setTimeout(checkIdle,idleDelay);
   }
   function resetIdle(){
     stopIdleTimer();
