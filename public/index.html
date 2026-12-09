@@ -345,6 +345,10 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 .veille-stage{opacity:0;transition:opacity var(--veille-logo-fondu) ease;
   width:var(--veille-taille);height:var(--veille-taille);perspective:calc(var(--veille-taille)*5.357);pointer-events:none;animation:veille-turn 8.5s ease-in-out infinite alternate,veille-float 3.9s ease-in-out infinite alternate}
 .veille.is-logo .veille-stage{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  .veille-stage{filter:blur(0px);transition:opacity var(--veille-logo-fondu) ease,filter .35s ease-out}
+  .veille.is-logo:not(.is-on) .veille-stage{filter:blur(6px)}
+}
 .veille-clock{
   position:absolute;inset-inline:0;bottom:calc(50% + var(--veille-taille)/2 + clamp(24px,5vh,52px));
   text-align:center;pointer-events:none;color:var(--muted);letter-spacing:.065em;
