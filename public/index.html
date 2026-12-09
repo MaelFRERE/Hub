@@ -30,11 +30,9 @@
 (function(){
   var d=document.documentElement;
   d.classList.add('js');
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    d.classList.add('intro','is-loading');
-    /* Filet de sécurité : si le script principal plante, le hub s'affiche quand même. */
-    window.__introGuard=setTimeout(function(){d.classList.remove('intro','is-loading','is-welcome')},8000);
-  }
+  d.classList.add('intro','is-loading');
+  /* Filet de sécurité : si le script principal plante, le hub s'affiche quand même. */
+  window.__introGuard=setTimeout(function(){d.classList.remove('intro','is-loading','is-welcome')},8000);
 })();
 </script>
 <style>
@@ -139,7 +137,6 @@ html.is-settle .veille-setting{transition:opacity .6s ease .3s,transform .9s var
 @media(min-width:1100px){
   .veille-setting{top:clamp(20px,4.5vh,44px);right:calc((760px - 100vw)/2 + 24px)}
 }
-@media(prefers-reduced-motion:reduce){html.is-settle .veille-setting{transition:none}}
 
 /* ---------- Logo en verre : deux plaques qui s'emboîtent, leur croisement reste vide ---------- */
 .logo{display:block;flex:none;overflow:visible}
@@ -234,10 +231,6 @@ html.is-settle .brand .sq-k{animation:join-k .9s cubic-bezier(.3,1.5,.5,1) .35s 
 html.is-settle .brand .sq-p{animation:join-p .9s cubic-bezier(.3,1.5,.5,1) .35s both}
 html.is-settle .project-card{transition:opacity .6s ease calc(var(--i) * 55ms + .3s),transform .9s var(--ease) calc(var(--i) * 55ms + .3s)}
 
-@media (prefers-reduced-motion:reduce){
-  .backdrop::after{animation:none}
-  .tile,.glass::before,.links a,.brand .sq{transition:none}
-}
 
 /* Détails des projets : ouverture via le bouton, sans déclenchement au survol. */
 .project{position:relative;min-width:0;display:flex;flex-direction:column}
@@ -245,7 +238,6 @@ html.is-settle .project-card{transition:opacity .6s ease calc(var(--i) * 55ms + 
 .project-card{position:relative;flex:1;display:grid;min-width:0;transition:transform .5s var(--ease),scale .5s var(--ease)}
 @media (hover:hover){.project-card:hover{transform:translateY(-2px)}}
 .project-card:has(.tile:active){scale:.98;transition-duration:.12s}
-@media (prefers-reduced-motion:reduce){.project-card{transition:none}}
 .project .tile{box-sizing:border-box;padding-right:60px}
 .project-info{position:absolute;z-index:4;right:9px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
 .project-info[hidden],.project-detail[hidden]{display:none}
@@ -308,7 +300,6 @@ html.intro .project-pin{visibility:hidden}
 @media (max-width:599px){.project-heading{flex-direction:column;align-items:stretch;gap:12px}.filters{align-self:flex-end}}
 html.intro .filters{opacity:0;visibility:hidden;pointer-events:none}
 html.is-settle .filters{transition:opacity .55s ease .18s}
-@media (prefers-reduced-motion:reduce){html.is-settle .filters{transition:none}}
 
 /* ---------- Mode veille : le logo en verre sur le même fond que le Hub ----------
    Il s'ouvre depuis le logo ou après le délai d'inactivité choisi ; un clic, un toucher ou Échap ramène au hub.
@@ -345,10 +336,8 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 .veille-stage{opacity:0;transition:opacity var(--veille-logo-fondu) ease;
   width:var(--veille-taille);height:var(--veille-taille);perspective:calc(var(--veille-taille)*5.357);pointer-events:none;animation:veille-turn 8.5s ease-in-out infinite alternate,veille-float 3.9s ease-in-out infinite alternate}
 .veille.is-logo .veille-stage{opacity:1}
-@media (prefers-reduced-motion:no-preference){
-  .veille-stage{filter:blur(0px);transition:opacity var(--veille-logo-fondu) ease,filter .35s ease-out}
-  .veille.is-logo:not(.is-on) .veille-stage{filter:blur(6px)}
-}
+.veille-stage{filter:blur(0px);transition:opacity var(--veille-logo-fondu) ease,filter .35s ease-out}
+.veille.is-logo:not(.is-on) .veille-stage{filter:blur(6px)}
 .veille-clock{
   position:absolute;inset-inline:0;bottom:calc(50% + var(--veille-taille)/2 + clamp(24px,5vh,52px));
   text-align:center;pointer-events:none;color:var(--muted);letter-spacing:.065em;
@@ -381,15 +370,8 @@ html.veille-lock{overflow:hidden;padding-right:var(--veille-barre,0px)}
 html.veille-lock .backdrop{right:var(--veille-barre,0px)}
 /* Éviter de recalculer la lueur du Hub derrière la veille ; celle de la veille reste animée. */
 html.veille-on body > .backdrop::after{animation-play-state:paused}
-/* « Réduire les animations » : le logo fixe, à plat, sans mouvement ni réaction au curseur. */
-@media (prefers-reduced-motion:reduce){
-  .veille{--veille-fondu:.2s;--veille-noir:.2s;--veille-logo-fondu:.2s}
-  .veille-stage,.veille-logo,.veille .veille-lay,.veille .sq{animation:none}
-  .veille-aim,.veille .veille-lay{transform:none}
-  .veille .veille-dos{display:none}
-}
 </style>
-<link rel="stylesheet" href="etat-du-jour.css?v=direct1">
+<link rel="stylesheet" href="etat-du-jour.css?v=motion1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="supabase.min.js" defer></script>
 <script src="etat-du-jour-auth.js?v=direct1" defer></script>
@@ -883,7 +865,6 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
   var clockSeconds=clock&&clock.querySelector('.veille-clock-seconds');
   var clockTimer=0;
   var main=document.querySelector('main');
-  var calm=matchMedia('(prefers-reduced-motion: reduce)');
   var setting=document.getElementById('veille-delai');
   var settingValue=document.getElementById('veille-delai-valeur');
   function showDelay(){
@@ -945,7 +926,6 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
   }
   function clamp(v){return Math.max(-1,Math.min(1,v))}
   function look(cx,cy){
-    if(calm.matches)return;
     var dx=cx-innerWidth/2,dy=cy-innerHeight/2;
     aim.x=clamp(dx/Math.min(innerWidth/2,440));
     aim.y=clamp(dy/Math.min(innerHeight/2,300));
@@ -1016,7 +996,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
       root.classList.add('veille-on');
       layer.classList.add('is-logo');
       updateClock();
-    },fade()+(calm.matches?0:100));
+    },fade()+100);
     /* Ouverte à la souris : le logo se tourne tout de suite vers le curseur. */
     size=stage.offsetWidth||168;
     if(!keys&&pointer==='mouse')look(e.clientX,e.clientY);
