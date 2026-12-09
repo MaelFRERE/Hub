@@ -356,6 +356,18 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 /* Le pop prend le relais : le flottement et les volumes restent figés pendant la sortie. */
 .veille.is-popping .veille-stage,.veille.is-popping .veille-stage *{animation-play-state:paused}
 .veille.is-popping .veille-clock{opacity:0;transition-duration:.28s}
+.veille::before{
+  content:"";position:absolute;inset:50% auto auto 50%;width:clamp(240px,55vmin,510px);height:clamp(125px,24vmin,235px);
+  transform:translate(-50%,-50%) rotate(-36deg);pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at center,rgba(244,46,140,.42),rgba(176,23,96,.18) 31%,transparent 69%);
+}
+.veille.is-popping::before{animation:veille-pop-ripple .72s both}
+@keyframes veille-pop-ripple{
+  0%,17%{opacity:0;scale:.52}
+  36%{opacity:.82;scale:1.04;animation-timing-function:cubic-bezier(.16,.75,.32,1)}
+  100%{opacity:0;scale:1.68}
+}
+.veille.is-popping .veille-lay{will-change:translate,opacity,filter}
 .veille:not(.is-logo) .veille-stage,.veille:not(.is-logo) .veille-stage *{animation:none}
 .veille-aim,.veille-logo{width:100%;height:100%;transform-style:preserve-3d}
 /* Il se tourne vers le curseur, se penche un peu de son côté et gonfle quand on s'approche. */
@@ -879,7 +891,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   var stage=layer.querySelector('.veille-stage');
   var clock=layer.querySelector('.veille-clock');
   var clockTimer=0,closingMotion=[];
-  var POP_DURATION=660;
+  var POP_DURATION=720,POP_CROSSFADE=245;
   var main=document.querySelector('main');
   var calm=matchMedia('(prefers-reduced-motion: reduce)');
   var tints=[].slice.call(document.querySelectorAll('meta[name="theme-color"]'));
@@ -999,24 +1011,24 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     var spread=stage.offsetWidth||168;
     layer.classList.add('is-popping');
     closingMotion=[stage.animate([
-      {offset:0,scale:'1',easing:'ease-in'},
-      {offset:.14,scale:'.92',easing:'cubic-bezier(.15,.55,.3,1)'},
-      {offset:.34,scale:'1.13',easing:'ease-out'},
-      {offset:.56,scale:'1',easing:'linear'},
-      {offset:1,scale:'1'}
+      {offset:0,scale:'1 1',easing:'cubic-bezier(.38,0,.68,.83)'},
+      {offset:.15,scale:'1.045 .865',easing:'cubic-bezier(.18,.58,.34,1)'},
+      {offset:.37,scale:'1.12 1.18',easing:'cubic-bezier(.18,.49,.35,1)'},
+      {offset:.70,scale:'1 1',easing:'ease-out'},
+      {offset:1,scale:'1 1'}
     ],{duration:POP_DURATION,fill:'forwards'})];
     layers.forEach(function(piece,index){
-      // Les dos et les faces restent groupés : plaque grise en haut à droite, rose en bas à gauche.
+      // Les quatre calques voyagent par paires : chaque plaque garde son épaisseur.
       var direction=index<2?1:-1;
-      function drift(amount){return (spread*.48*direction*amount)+'px '+(-spread*.40*direction*amount)+'px'}
+      function drift(amount){return (spread*.79*direction*amount)+'px '+(-spread*.62*direction*amount)+'px'}
       closingMotion.push(piece.animate([
         {offset:0,translate:'0px 0px',filter:'blur(0px)',opacity:1},
-        {offset:.34,translate:'0px 0px',filter:'blur(0px)',opacity:1,easing:'cubic-bezier(.18,.6,.35,1)'},
-        {offset:.69,translate:drift(.72),filter:'blur(8px)',opacity:.68,easing:'ease-out'},
-        {offset:1,translate:drift(1),filter:'blur(20px)',opacity:0}
+        {offset:.24,translate:'0px 0px',filter:'blur(0px)',opacity:1,easing:'cubic-bezier(.22,.62,.34,1)'},
+        {offset:.58,translate:drift(.64),filter:'blur(4px)',opacity:.91,easing:'cubic-bezier(.14,.55,.31,1)'},
+        {offset:1,translate:drift(1),filter:'blur(13px)',opacity:0}
       ],{duration:POP_DURATION,fill:'forwards'}));
     });
-    return POP_DURATION;
+    return POP_CROSSFADE;
   }
 
   function open(e){
@@ -1059,17 +1071,11 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     else fadeBack();
   }
   function fadeBack(){
-    document.removeEventListener('keydown',onKey,true);
     root.classList.remove('veille-on');
     tints.forEach(function(m,i){m.setAttribute('content',tintWas[i])});
-    if(main)main.inert=false;
-    if(innerWidth===width&&(pageXOffset!==x||pageYOffset!==y))scrollTo(x,y);
-    /* Le focus retourne d'où il vient ; après un clic sur le logo, il s'efface simplement, sans contour sur le logo. */
-    if(back&&back!==document.body&&back.focus&&document.contains(back)&&(keys||back!==opener))back.focus({preventScroll:true});
-    else exit.blur();
     layer.classList.remove('is-on');
     var wait=fade();
-    /* La couche reste en place le temps du fondu : un double toucher n'atteint pas le hub. */
+    /* Le fondu commence pendant la dispersion. Le Hub ne reçoit le focus qu'une fois visible. */
     timer=setTimeout(function(){
       layer.hidden=true;
       layer.classList.remove('is-logo','is-popping');
@@ -1078,6 +1084,11 @@ html.veille-on .backdrop::after{animation-play-state:paused}
       closingMotion=[];
       root.classList.remove('veille-lock');
       root.style.removeProperty('--veille-barre');
+      document.removeEventListener('keydown',onKey,true);
+      if(main)main.inert=false;
+      if(innerWidth===width&&(pageXOffset!==x||pageYOffset!==y))scrollTo(x,y);
+      if(back&&back!==document.body&&back.focus&&document.contains(back)&&(keys||back!==opener))back.focus({preventScroll:true});
+      else exit.blur();
       state=0;
       resetIdle();
     },wait);
