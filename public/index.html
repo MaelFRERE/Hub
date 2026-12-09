@@ -353,22 +353,6 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 }
 .veille.is-logo .veille-clock{opacity:1}
 .veille-clock-seconds{display:block;margin-top:8px;font-size:clamp(10px,2vmin,14px);line-height:1;letter-spacing:.14em;opacity:.73}
-/* Le pop prend le relais : le flottement et les volumes restent figés pendant la sortie. */
-.veille.is-popping .veille-stage,.veille.is-popping .veille-stage *{animation-play-state:paused}
-.veille.is-popping:not(.is-on){transition-duration:.67s;transition-timing-function:cubic-bezier(.36,0,.24,1)}
-.veille.is-popping .veille-clock{opacity:0;transition-duration:.56s}
-.veille::before{
-  content:"";position:absolute;inset:50% auto auto 50%;width:clamp(240px,55vmin,510px);height:clamp(125px,24vmin,235px);
-  transform:translate(-50%,-50%) rotate(-36deg);pointer-events:none;opacity:0;
-  background:radial-gradient(ellipse at center,rgba(235,77,152,.25),rgba(159,29,100,.10) 38%,transparent 70%);
-}
-.veille.is-popping::before{animation:veille-pop-ripple 1s both}
-@keyframes veille-pop-ripple{
-  0%,14%{opacity:0;scale:.78}
-  41%{opacity:.65;scale:1.02;animation-timing-function:cubic-bezier(.33,.56,.45,1)}
-  100%{opacity:0;scale:1.42}
-}
-.veille.is-popping .veille-lay{will-change:translate,opacity,filter}
 .veille:not(.is-logo) .veille-stage,.veille:not(.is-logo) .veille-stage *{animation:none}
 .veille-aim,.veille-logo{width:100%;height:100%;transform-style:preserve-3d}
 /* Il se tourne vers le curseur, se penche un peu de son côté et gonfle quand on s'approche. */
@@ -893,8 +877,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
   var clock=layer.querySelector('.veille-clock');
   var clockValue=clock&&clock.querySelector('.veille-clock-value');
   var clockSeconds=clock&&clock.querySelector('.veille-clock-seconds');
-  var clockTimer=0,closingMotion=[];
-  var POP_DURATION=1000,POP_CROSSFADE=350;
+  var clockTimer=0;
   var main=document.querySelector('main');
   var calm=matchMedia('(prefers-reduced-motion: reduce)');
   var setting=document.getElementById('veille-delai');
@@ -1008,32 +991,6 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     clockTimer=setTimeout(updateClock,1000-now.getMilliseconds());
   }
 
-  function playPop(){
-    if(calm.matches||!layer.classList.contains('is-logo')||typeof stage.animate!=='function')return 0;
-    var layers=[].slice.call(stage.querySelectorAll('.veille-lay'));
-    var spread=stage.offsetWidth||168;
-    layer.classList.add('is-popping');
-    closingMotion=[stage.animate([
-      {offset:0,scale:'1 1',easing:'ease-in-out'},
-      {offset:.15,scale:'1.016 .948',easing:'cubic-bezier(.25,.37,.45,1)'},
-      {offset:.35,scale:'1.045 1.058',easing:'cubic-bezier(.25,.5,.5,1)'},
-      {offset:.73,scale:'1 1',easing:'ease-out'},
-      {offset:1,scale:'1 1'}
-    ],{duration:POP_DURATION,fill:'forwards'})];
-    layers.forEach(function(piece,index){
-      // Les quatre calques voyagent par paires : chaque plaque garde son épaisseur.
-      var direction=index<2?1:-1;
-      function drift(amount){return (spread*.59*direction*amount)+'px '+(-spread*.46*direction*amount)+'px'}
-      closingMotion.push(piece.animate([
-        {offset:0,translate:'0px 0px',filter:'blur(0px)',opacity:1},
-        {offset:.24,translate:'0px 0px',filter:'blur(0px)',opacity:1,easing:'cubic-bezier(.37,0,.53,1)'},
-        {offset:.62,translate:drift(.57),filter:'blur(3px)',opacity:.88,easing:'cubic-bezier(.24,.48,.42,1)'},
-        {offset:1,translate:drift(1),filter:'blur(10px)',opacity:0}
-      ],{duration:POP_DURATION,fill:'forwards'}));
-    });
-    return POP_CROSSFADE;
-  }
-
   function open(e){
     if(state||root.classList.contains('intro'))return;
     stopIdleTimer();
@@ -1068,11 +1025,6 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     clearTimeout(timer);
     stopClock();
     cancelAnimationFrame(raf);raf=0;
-    var popTime=playPop();
-    if(popTime)timer=setTimeout(fadeBack,popTime);
-    else fadeBack();
-  }
-  function fadeBack(){
     root.classList.remove('veille-on');
     layer.classList.remove('is-on');
     var wait=fade();
@@ -1082,10 +1034,8 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
       layer.removeEventListener('transitionend',finish);
       clearTimeout(timer);
       layer.hidden=true;
-      layer.classList.remove('is-logo','is-popping');
+      layer.classList.remove('is-logo');
       if(clock)clock.hidden=true;
-      closingMotion.forEach(function(animation){animation.cancel()});
-      closingMotion=[];
       root.classList.remove('veille-lock');
       root.style.removeProperty('--veille-barre');
       document.removeEventListener('keydown',onKey,true);
