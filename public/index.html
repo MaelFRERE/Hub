@@ -285,8 +285,8 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 
 /* ---------- Mode veille : le logo en verre sur fond noir ----------
    Il s'ouvre uniquement depuis le logo de l'en-tête ; un clic, un toucher ou Échap ramène au hub.
-   Réglages en tête de .veille : --veille-tour (bascule du logo et passage du reflet), --veille-fondu (entrée et sortie)
-   et --veille-taille (taille du logo). */
+   Réglages en tête de .veille : --veille-vie (ampleur des mouvements), --veille-relief (profondeur),
+   --veille-fondu (entrée et sortie) et --veille-taille (taille du logo). */
 .brand-logo{position:relative;display:block;flex:none;width:30px;height:30px;margin:-2px 0;padding:0;border:0;border-radius:9px;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:manipulation}
 /* Zone tactile de 46 px autour du logo, sans déplacer l'en-tête. */
 .brand-logo::after{content:"";position:absolute;inset:-8px}
@@ -297,13 +297,14 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 @media (min-width:1100px){.brand-logo{z-index:9}}
 
 .veille{
-  --veille-tour:9s;
-  --veille-fondu:.5s;
+  --veille-vie:.8;      /* ampleur des mouvements : 0.4 très calme, 1.8 très vif */
+  --veille-relief:2.5;  /* profondeur du verre : 0 à plat, 2.5 très marquée */
+  --veille-fondu:.5s;   /* fondu d'entrée et de sortie */
   --veille-taille:clamp(116px,30vmin,188px);
+  /* Regard du logo, posé par le script : --px et --py vont de -1 à 1, --near de 0 à 1 quand le curseur s'approche. */
+  --px:0;--py:0;--near:0;
   /* Le fond est noir quel que soit le thème : le logo garde ses teintes de verre du thème sombre. */
   --lk:#fff;--lk0:.6;--lk1:.2;--lk2:.36;--lr1:.2;--lcut:.55;--ledge:.3;--lshadow:rgba(0,0,0,.5);
-  /* Silhouette du logo (les deux plaques, croisement vide) : le reflet ne déborde pas du verre. */
-  --veille-forme:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 472 472'%3E%3Cpath fill-rule='evenodd' d='M190 0h206a72 72 0 0 1 72 72v206a72 72 0 0 1-72 72H190a72 72 0 0 1-72-72V72a72 72 0 0 1 72-72zM76 121h206a72 72 0 0 1 72 72v206a72 72 0 0 1-72 72H76a72 72 0 0 1-72-72V193a72 72 0 0 1 72-72z'/%3E%3C/svg%3E");
   position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background-color:#000;
   opacity:0;transition:opacity var(--veille-fondu) ease;
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
@@ -312,24 +313,25 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 .veille.is-on{opacity:1}
 /* Toute la surface ramène au hub. */
 .veille-exit{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;cursor:default;outline:0;-webkit-appearance:none;appearance:none;touch-action:none}
-/* Deux rotations lentes, de durées différentes : la boucle va et vient sans jamais repartir de zéro. */
-.veille-stage{width:var(--veille-taille);height:var(--veille-taille);perspective:900px;animation:veille-turn 14s ease-in-out infinite alternate}
-.veille-logo{position:relative;width:100%;height:100%;will-change:transform;animation:veille-tilt var(--veille-tour) ease-in-out infinite alternate}
-.veille-logo .logo{width:100%;height:100%}
-/* Comme au démarrage, les deux plaques s'emboîtent à l'ouverture. */
-.veille .sq-k{animation:join-k 1.05s cubic-bezier(.3,1.5,.5,1) .15s both}
-.veille .sq-p{animation:join-p 1.05s cubic-bezier(.3,1.5,.5,1) .15s both}
-/* Reflet rose : il traverse le verre au rythme de la bascule, sort par un bord puis revient. */
-.veille-sheen{
-  position:absolute;inset:0;pointer-events:none;transform:translateZ(0);
-  background:linear-gradient(115deg,rgba(255,146,202,0) 35.7%,rgba(255,146,202,.05) 39%,rgba(255,146,202,.17) 42.5%,rgba(255,146,202,.37) 46%,rgba(255,146,202,.5) 50%,rgba(255,146,202,.37) 54%,rgba(255,146,202,.17) 57.5%,rgba(255,146,202,.05) 61%,rgba(255,146,202,0) 64.3%) no-repeat 100% 0/300% 100%;
-  -webkit-mask:var(--veille-forme) center/100% 100% no-repeat;mask:var(--veille-forme) center/100% 100% no-repeat;
-  animation:veille-glide var(--veille-tour) ease-in-out infinite alternate,veille-shine 1.2s ease 1.1s both;
-}
-@keyframes veille-turn{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
-@keyframes veille-tilt{from{transform:rotateX(4deg) rotateY(-13deg)}to{transform:rotateX(-4deg) rotateY(13deg)}}
-@keyframes veille-glide{from{background-position:100% 0}to{background-position:0% 0}}
-@keyframes veille-shine{from{opacity:0}}
+/* Le logo vit : il pivote, flotte, bascule et respire, chaque mouvement à son rythme, sans jamais repartir de zéro. */
+.veille-stage{width:var(--veille-taille);height:var(--veille-taille);perspective:calc(var(--veille-taille)*5.357);pointer-events:none;animation:veille-turn 8.5s ease-in-out infinite alternate,veille-float 3.9s ease-in-out infinite alternate}
+.veille-aim,.veille-logo{width:100%;height:100%;transform-style:preserve-3d}
+/* Il se tourne vers le curseur, se penche un peu de son côté et gonfle quand on s'approche. */
+.veille-aim{transform:translate3d(calc(var(--px)*16px),calc(var(--py)*12px),0) rotateX(calc(var(--py)*-20deg)) rotateY(calc(var(--px)*24deg)) scale(calc(1 + var(--near)*.07))}
+.veille-logo{position:relative;animation:veille-tilt 7s ease-in-out infinite alternate}
+/* Relief : chaque calque est placé en profondeur par --z (plaque rose devant la grise, le dos derrière la face :
+   c'est l'épaisseur du verre). L'échelle compense la perspective : vu de face, on retrouve le logo exact. */
+.veille .veille-lay{position:absolute;inset:0;width:100%;height:100%;transform:translateZ(calc(var(--z)*var(--veille-relief)*var(--veille-taille)/168)) scale(calc(1 - var(--z)*var(--veille-relief)/900));animation:veille-breath 5.4s ease-in-out 1.2s infinite}
+.veille .halo-k{filter:none}
+/* Comme au démarrage, les deux plaques s'emboîtent à l'ouverture ; ensuite elles s'écartent et se resserrent, la rose un souffle après la grise. */
+.veille .sq-k{animation:join-k 1.05s cubic-bezier(.3,1.5,.5,1) .15s both,veille-k 5.4s ease-in-out 1.2s infinite}
+.veille .sq-p{animation:join-p 1.05s cubic-bezier(.3,1.5,.5,1) .15s both,veille-p 5.4s ease-in-out 1.5s infinite}
+@keyframes veille-turn{from{rotate:calc(-3.5deg*var(--veille-vie))}to{rotate:calc(3.5deg*var(--veille-vie))}}
+@keyframes veille-float{from{translate:0 calc(5px*var(--veille-vie))}to{translate:0 calc(-7px*var(--veille-vie))}}
+@keyframes veille-tilt{from{transform:rotateX(calc(5deg*var(--veille-vie))) rotateY(calc(-14deg*var(--veille-vie)))}to{transform:rotateX(calc(-5deg*var(--veille-vie))) rotateY(calc(14deg*var(--veille-vie)))}}
+@keyframes veille-breath{0%,100%{scale:1}46%{scale:calc(1 + .045*var(--veille-vie))}74%{scale:calc(1 - .008*var(--veille-vie))}}
+@keyframes veille-k{0%,100%{transform:translate(0,0) rotate(0deg)}46%{transform:translate(calc(18px*var(--veille-vie)),calc(-18px*var(--veille-vie))) rotate(calc(1.6deg*var(--veille-vie)))}74%{transform:translate(calc(-3px*var(--veille-vie)),calc(3px*var(--veille-vie))) rotate(calc(-.4deg*var(--veille-vie)))}}
+@keyframes veille-p{0%,100%{transform:translate(0,0) rotate(0deg)}46%{transform:translate(calc(-18px*var(--veille-vie)),calc(18px*var(--veille-vie))) rotate(calc(-1.6deg*var(--veille-vie)))}74%{transform:translate(calc(3px*var(--veille-vie)),calc(-3px*var(--veille-vie))) rotate(calc(.4deg*var(--veille-vie)))}}
 /* Pendant la veille, la page ne défile pas. Si le navigateur montre une barre de défilement (Windows),
    sa largeur reste réservée (--veille-barre, posée par le script) : rien ne bouge sous la couche. */
 html.veille-lock{overflow:hidden;padding-right:var(--veille-barre,0px)}
@@ -337,11 +339,12 @@ html.veille-lock .backdrop{right:var(--veille-barre,0px)}
 /* Une fois le noir installé, le fond du navigateur suit (barres de l'iPhone) et la lueur du hub se met en pause. */
 html.veille-on{background:#000}
 html.veille-on .backdrop::after{animation-play-state:paused}
-/* « Réduire les animations » : le logo fixe, sans reflet ni rotation. */
+/* « Réduire les animations » : le logo fixe, à plat, sans mouvement ni réaction au curseur. */
 @media (prefers-reduced-motion:reduce){
   .veille{--veille-fondu:.25s}
-  .veille-stage,.veille-logo,.veille .sq{animation:none}
-  .veille-sheen{display:none}
+  .veille-stage,.veille-logo,.veille .veille-lay,.veille .sq{animation:none}
+  .veille-aim,.veille .veille-lay{transform:none}
+  .veille .veille-dos{display:none}
 }
 </style>
 <link rel="stylesheet" href="etat-du-jour.css?v=direct1">
@@ -520,12 +523,17 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   </nav>
 </main>
 
-<!-- Mode veille : ouvert par le logo de l'en-tête, fermé par un clic, un toucher ou Échap. -->
+<!-- Mode veille : ouvert par le logo de l'en-tête, fermé par un clic, un toucher ou Échap.
+     Le logo y est posé en quatre calques : plaque grise (dos, face) puis plaque rose (dos, face), de l'arrière vers l'avant. -->
 <div class="veille" id="veille" role="dialog" aria-modal="true" aria-label="Mode veille" hidden>
   <div class="veille-stage" aria-hidden="true">
-    <div class="veille-logo">
-      <svg class="logo" viewBox="0 0 472 472" aria-hidden="true"><defs><linearGradient id="vgk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="k0"/><stop offset=".55" class="k1"/><stop offset="1" class="k2"/></linearGradient><linearGradient id="vgp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="p0"/><stop offset=".55" class="p1"/><stop offset="1" class="p2"/></linearGradient><linearGradient id="vgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="r0"/><stop offset=".32" class="r1"/><stop offset=".7" class="r1"/><stop offset="1" class="r2"/></linearGradient><filter id="vb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11"/></filter><mask id="vnp" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p cut"/></mask><mask id="vnk" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k cut"/></mask><clipPath id="vck"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k"/></clipPath><clipPath id="vcp"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p"/></clipPath><clipPath id="vsk"><rect x="118" y="0" width="350" height="350" rx="72" /></clipPath><clipPath id="vsp"><rect x="4" y="121" width="350" height="350" rx="72" /></clipPath></defs><g class="halo-k"><g mask="url(#vnp)"><g class="sq sq-k"><rect x="118" y="0" width="350" height="350" rx="72" fill="url(#vgk)"/><rect x="118" y="0" width="350" height="350" rx="72" class="edge" clip-path="url(#vsk)" filter="url(#vb)"/><rect x="118" y="0" width="350" height="350" rx="72" class="rim" stroke="url(#vgr)"/></g><g clip-path="url(#vck)"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p rim rim-cut"/></g></g></g><g class="halo-p"><g mask="url(#vnk)"><g class="sq sq-p"><rect x="4" y="121" width="350" height="350" rx="72" fill="url(#vgp)"/><rect x="4" y="121" width="350" height="350" rx="72" class="edge" clip-path="url(#vsp)" filter="url(#vb)"/><rect x="4" y="121" width="350" height="350" rx="72" class="rim" stroke="url(#vgr)"/></g><g clip-path="url(#vcp)"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k rim rim-cut"/></g></g></g></svg>
-      <span class="veille-sheen"></span>
+    <div class="veille-aim">
+      <div class="veille-logo">
+        <svg class="logo veille-lay veille-dos" style="--z:-21" viewBox="0 0 472 472"><defs><linearGradient id="v1g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="k0"/><stop offset=".55" class="k1"/><stop offset="1" class="k2"/></linearGradient><linearGradient id="v1r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="r0"/><stop offset=".32" class="r1"/><stop offset=".7" class="r1"/><stop offset="1" class="r2"/></linearGradient><mask id="v1m" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p cut"/></mask></defs><g mask="url(#v1m)"><g class="sq sq-k"><rect x="118" y="0" width="350" height="350" rx="72" fill="url(#v1g)" opacity=".3"/><rect x="118" y="0" width="350" height="350" rx="72" class="rim" stroke="url(#v1r)" opacity=".6"/></g></g></svg>
+        <svg class="logo veille-lay" style="--z:-12" viewBox="0 0 472 472"><defs><linearGradient id="v2g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="k0"/><stop offset=".55" class="k1"/><stop offset="1" class="k2"/></linearGradient><linearGradient id="v2r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="r0"/><stop offset=".32" class="r1"/><stop offset=".7" class="r1"/><stop offset="1" class="r2"/></linearGradient><mask id="v2m" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p cut"/></mask><filter id="v2b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11"/></filter><clipPath id="v2c"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k"/></clipPath><clipPath id="v2s"><rect x="118" y="0" width="350" height="350" rx="72"/></clipPath></defs><g class="halo-k"><g mask="url(#v2m)"><g class="sq sq-k"><rect x="118" y="0" width="350" height="350" rx="72" fill="url(#v2g)"/><rect x="118" y="0" width="350" height="350" rx="72" class="edge" clip-path="url(#v2s)" filter="url(#v2b)"/><rect x="118" y="0" width="350" height="350" rx="72" class="rim" stroke="url(#v2r)"/></g><g clip-path="url(#v2c)"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p rim rim-cut"/></g></g></g></svg>
+        <svg class="logo veille-lay veille-dos" style="--z:3" viewBox="0 0 472 472"><defs><linearGradient id="v3g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="p0"/><stop offset=".55" class="p1"/><stop offset="1" class="p2"/></linearGradient><linearGradient id="v3r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="r0"/><stop offset=".32" class="r1"/><stop offset=".7" class="r1"/><stop offset="1" class="r2"/></linearGradient><mask id="v3m" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k cut"/></mask></defs><g mask="url(#v3m)"><g class="sq sq-p"><rect x="4" y="121" width="350" height="350" rx="72" fill="url(#v3g)" opacity=".3"/><rect x="4" y="121" width="350" height="350" rx="72" class="rim" stroke="url(#v3r)" opacity=".6"/></g></g></svg>
+        <svg class="logo veille-lay" style="--z:12" viewBox="0 0 472 472"><defs><linearGradient id="v4g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="p0"/><stop offset=".55" class="p1"/><stop offset="1" class="p2"/></linearGradient><linearGradient id="v4r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="r0"/><stop offset=".32" class="r1"/><stop offset=".7" class="r1"/><stop offset="1" class="r2"/></linearGradient><mask id="v4m" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k cut"/></mask><filter id="v4b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11"/></filter><clipPath id="v4c"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p"/></clipPath><clipPath id="v4s"><rect x="4" y="121" width="350" height="350" rx="72"/></clipPath></defs><g class="halo-p"><g mask="url(#v4m)"><g class="sq sq-p"><rect x="4" y="121" width="350" height="350" rx="72" fill="url(#v4g)"/><rect x="4" y="121" width="350" height="350" rx="72" class="edge" clip-path="url(#v4s)" filter="url(#v4b)"/><rect x="4" y="121" width="350" height="350" rx="72" class="rim" stroke="url(#v4r)"/></g><g clip-path="url(#v4c)"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k rim rim-cut"/></g></g></g></svg>
+      </div>
     </div>
   </div>
   <button class="veille-exit" type="button" aria-label="Quitter le mode veille"></button>
@@ -810,12 +818,16 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   var layer=document.getElementById('veille');
   if(!opener||!layer)return;
   var exit=layer.querySelector('.veille-exit');
+  var stage=layer.querySelector('.veille-stage');
   var main=document.querySelector('main');
+  var calm=matchMedia('(prefers-reduced-motion: reduce)');
   var tints=[].slice.call(document.querySelectorAll('meta[name="theme-color"]'));
   var tintWas=tints.map(function(m){return m.getAttribute('content')});
   var GUARD=400; /* un double clic sur le logo ne referme pas la veille aussitôt */
   var state=0;   /* 0 : hub affiché · 1 : veille ouverte · 2 : veille en train de s'effacer */
   var timer=0,since=0,back=null,keys=false,x=0,y=0,width=0;
+  /* Regard du logo : cur rattrape aim en douceur, puis --px, --py et --near pilotent le CSS. */
+  var cur={x:0,y:0,n:0},aim={x:0,y:0,n:0},raf=0,last=0,size=168,pointer='';
 
   /* Durée du fondu, lue dans le CSS (--veille-fondu) pour ne la régler qu'à un seul endroit. */
   function fade(){
@@ -823,12 +835,46 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     return isFinite(s)?s*1000:500;
   }
 
+  function paint(){
+    layer.style.setProperty('--px',cur.x.toFixed(4));
+    layer.style.setProperty('--py',cur.y.toFixed(4));
+    layer.style.setProperty('--near',cur.n.toFixed(4));
+  }
+  /* Une image d'animation : le logo fait une partie du chemin vers le curseur, puis s'arrête une fois arrivé. */
+  function step(now){
+    raf=0;
+    var ease=1-Math.pow(.915,Math.min(64,now-last)/16.7),moving=false,k,d;
+    last=now;
+    for(k in aim){
+      d=aim[k]-cur[k];
+      if(Math.abs(d)>.0015){cur[k]+=d*ease;moving=true}else cur[k]=aim[k];
+    }
+    paint();
+    if(moving&&state===1)raf=requestAnimationFrame(step);
+  }
+  function follow(){
+    if(raf||state!==1)return;
+    last=performance.now();
+    raf=requestAnimationFrame(step);
+  }
+  function clamp(v){return Math.max(-1,Math.min(1,v))}
+  function look(cx,cy){
+    if(calm.matches)return;
+    var dx=cx-innerWidth/2,dy=cy-innerHeight/2;
+    aim.x=clamp(dx/Math.min(innerWidth/2,440));
+    aim.y=clamp(dy/Math.min(innerHeight/2,300));
+    aim.n=Math.max(0,1-Math.sqrt(dx*dx+dy*dy)/size);
+    follow();
+  }
+  function rest(){aim.x=aim.y=aim.n=0;follow()}
+
   function open(e){
     if(state||root.classList.contains('intro'))return;
     state=1;since=performance.now();
     back=document.activeElement;
     keys=!e||e.detail===0; /* ouverte au clavier (Entrée, Espace) plutôt qu'à la souris ou au doigt */
     x=pageXOffset;y=pageYOffset;width=innerWidth;
+    cur.x=cur.y=cur.n=aim.x=aim.y=aim.n=0;paint();
     /* La page ne défile plus ; la place de la barre de défilement est gardée pour que rien ne bouge dessous. */
     root.style.setProperty('--veille-barre',Math.max(0,innerWidth-root.clientWidth)+'px');
     root.classList.add('veille-lock');
@@ -840,6 +886,9 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     if(main)main.inert=true;
     document.addEventListener('keydown',onKey,true);
     timer=setTimeout(function(){root.classList.add('veille-on')},fade());
+    /* Ouverte à la souris : le logo se tourne tout de suite vers le curseur. */
+    size=stage.offsetWidth||168;
+    if(!keys&&pointer==='mouse')look(e.clientX,e.clientY);
   }
 
   /* Retour au hub tel qu'il était : même défilement, même focus, sans rechargement ni intro. */
@@ -847,6 +896,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     if(state!==1)return;
     state=2;
     clearTimeout(timer);
+    cancelAnimationFrame(raf);raf=0;
     document.removeEventListener('keydown',onKey,true);
     root.classList.remove('veille-on');
     tints.forEach(function(m,i){m.setAttribute('content',tintWas[i])});
@@ -877,12 +927,16 @@ html.veille-on .backdrop::after{animation-play-state:paused}
 
   function wake(){if(performance.now()-since>=GUARD)close()}
 
+  opener.addEventListener('pointerdown',function(e){pointer=e.pointerType});
   opener.addEventListener('click',open);
   opener.addEventListener('keydown',function(e){if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault()});
-  exit.addEventListener('click',wake);
+  layer.addEventListener('click',wake);
   /* Sur écran tactile, relever le doigt suffit, même après un glissement. */
-  exit.addEventListener('pointerup',function(e){if(e.pointerType==='touch'||e.pointerType==='pen')wake()});
+  layer.addEventListener('pointerup',function(e){if(e.pointerType==='touch'||e.pointerType==='pen')wake()});
   layer.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
+  /* Le logo suit la souris ; quand elle quitte la fenêtre, il revient au centre. */
+  layer.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'&&state===1)look(e.clientX,e.clientY)});
+  root.addEventListener('mouseleave',function(){if(state===1)rest()});
 })();
 </script>
 </body>
