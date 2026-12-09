@@ -1,0 +1,27 @@
+.daily-state{position:relative;z-index:8;margin:0 0 15px}
+.daily-trigger,.daily-close{border:1px solid color-mix(in srgb,var(--fg) 20%,transparent);color:var(--fg);background:color-mix(in srgb,var(--bg) 93%,var(--fg));font:600 13px/1.2 var(--font);cursor:pointer}
+.daily-trigger{border-radius:15px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 13px;white-space:nowrap}
+.daily-trigger:hover,.daily-close:hover{background:color-mix(in srgb,var(--bg) 85%,var(--fg))}
+.daily-trigger[aria-expanded=true]{border-color:#d96699}
+.daily-trigger:focus-visible,.daily-close:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.daily-panel{position:absolute;inset:calc(100% + 10px) auto auto 0;width:min(320px,100%);box-sizing:border-box;padding:16px;border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);border-radius:20px;background:color-mix(in srgb,var(--bg) 95%,var(--fg));box-shadow:0 14px 34px var(--glass-drop)}
+.daily-panel [hidden],.daily-panel[hidden]{display:none}
+.daily-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.daily-close{min-width:44px;min-height:44px;border-radius:12px;font-size:21px}
+.daily-kicker{margin:0 0 3px;color:var(--muted);font-size:10px;letter-spacing:.13em;font-weight:650}
+.daily-head h2{margin:0;font:650 21px/1.2 var(--font)}
+.daily-status{color:var(--muted);margin:10px 0 0;font-size:12px}
+.daily-metrics{display:grid;gap:6px;margin:12px 0}
+.daily-metrics div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-radius:10px;background:color-mix(in srgb,var(--bg) 90%,var(--fg));padding:8px;font-size:12px}
+.daily-metrics dt,.daily-metrics dd{margin:0}
+.daily-metrics dd{text-align:right;font-weight:650}
+.daily-advice{display:flex;gap:7px;margin:0;padding:9px;border-radius:10px;background:color-mix(in srgb,var(--bg) 88%,#d96699);font-size:13px;color:var(--fg)}
+@media(max-width:600px){.daily-panel{width:100%}}
+.daily-login{display:grid;gap:8px;margin-top:12px}
+.daily-login label{font-size:12px}
+.daily-login input,.daily-action{min-height:44px;border:1px solid color-mix(in srgb,var(--fg) 25%,transparent);border-radius:11px;padding:8px 11px;background:var(--bg);color:var(--fg);font:inherit}
+.daily-login input{width:100%;font-size:16px}
+.daily-action{cursor:pointer;font-size:13px;font-weight:650}
+.daily-action:focus-visible,.daily-login input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.daily-action:disabled{opacity:.64;cursor:wait}
+.daily-logout{margin:12px 0 0}
