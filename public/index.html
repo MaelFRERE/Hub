@@ -353,7 +353,9 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
   opacity:0;transition:opacity var(--veille-logo-fondu) ease;
 }
 .veille.is-logo .veille-clock{opacity:1}
-.veille.is-rejoining .veille-clock{opacity:0;transition-duration:.28s}
+/* Le pop prend le relais : le flottement et les volumes restent figés pendant la sortie. */
+.veille.is-popping .veille-stage,.veille.is-popping .veille-stage *{animation-play-state:paused}
+.veille.is-popping .veille-clock{opacity:0;transition-duration:.28s}
 .veille:not(.is-logo) .veille-stage,.veille:not(.is-logo) .veille-stage *{animation:none}
 .veille-aim,.veille-logo{width:100%;height:100%;transform-style:preserve-3d}
 /* Il se tourne vers le curseur, se penche un peu de son côté et gonfle quand on s'approche. */
@@ -877,7 +879,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   var stage=layer.querySelector('.veille-stage');
   var clock=layer.querySelector('.veille-clock');
   var clockTimer=0,closingMotion=[];
-  var REJOIN=300;
+  var POP_DURATION=660;
   var main=document.querySelector('main');
   var calm=matchMedia('(prefers-reduced-motion: reduce)');
   var tints=[].slice.call(document.querySelectorAll('meta[name="theme-color"]'));
@@ -991,15 +993,30 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     clockTimer=setTimeout(updateClock,60000-now.getSeconds()*1000-now.getMilliseconds());
   }
 
-  function rejoin(){
+  function playPop(){
     if(calm.matches||!layer.classList.contains('is-logo')||typeof stage.animate!=='function')return 0;
-    var pieces=[].slice.call(stage.querySelectorAll('.veille-aim,.veille-logo,.sq'));
-    var poses=pieces.map(function(piece){return getComputedStyle(piece).transform});
-    layer.classList.add('is-rejoining');
-    closingMotion=pieces.map(function(piece,i){
-      return piece.animate([{transform:poses[i]},{transform:'none'}],{duration:REJOIN,easing:'cubic-bezier(.22,.74,.25,1)',fill:'forwards'});
+    var layers=[].slice.call(stage.querySelectorAll('.veille-lay'));
+    var spread=stage.offsetWidth||168;
+    layer.classList.add('is-popping');
+    closingMotion=[stage.animate([
+      {offset:0,scale:'1',easing:'ease-in'},
+      {offset:.14,scale:'.92',easing:'cubic-bezier(.15,.55,.3,1)'},
+      {offset:.34,scale:'1.13',easing:'ease-out'},
+      {offset:.56,scale:'1',easing:'linear'},
+      {offset:1,scale:'1'}
+    ],{duration:POP_DURATION,fill:'forwards'})];
+    layers.forEach(function(piece,index){
+      // Les dos et les faces restent groupés : plaque grise en haut à droite, rose en bas à gauche.
+      var direction=index<2?1:-1;
+      function drift(amount){return (spread*.48*direction*amount)+'px '+(-spread*.40*direction*amount)+'px'}
+      closingMotion.push(piece.animate([
+        {offset:0,translate:'0px 0px',filter:'blur(0px)',opacity:1},
+        {offset:.34,translate:'0px 0px',filter:'blur(0px)',opacity:1,easing:'cubic-bezier(.18,.6,.35,1)'},
+        {offset:.69,translate:drift(.72),filter:'blur(8px)',opacity:.68,easing:'ease-out'},
+        {offset:1,translate:drift(1),filter:'blur(20px)',opacity:0}
+      ],{duration:POP_DURATION,fill:'forwards'}));
     });
-    return REJOIN;
+    return POP_DURATION;
   }
 
   function open(e){
@@ -1037,8 +1054,8 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     clearTimeout(timer);
     stopClock();
     cancelAnimationFrame(raf);raf=0;
-    var joinTime=rejoin();
-    if(joinTime)timer=setTimeout(fadeBack,joinTime);
+    var popTime=playPop();
+    if(popTime)timer=setTimeout(fadeBack,popTime);
     else fadeBack();
   }
   function fadeBack(){
@@ -1055,7 +1072,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     /* La couche reste en place le temps du fondu : un double toucher n'atteint pas le hub. */
     timer=setTimeout(function(){
       layer.hidden=true;
-      layer.classList.remove('is-logo','is-rejoining');
+      layer.classList.remove('is-logo','is-popping');
       if(clock)clock.hidden=true;
       closingMotion.forEach(function(animation){animation.cancel()});
       closingMotion=[];
