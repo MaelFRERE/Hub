@@ -11,6 +11,21 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <script>
+/* Un rechargement repart du haut ; les navigations Précédent/Suivant restent gérées par le navigateur. */
+(function(){
+  var navigation=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+  var isReload=navigation?navigation.type==='reload':performance.navigation&&performance.navigation.type===1;
+  if(!isReload)return;
+  var previousRestoration=history.scrollRestoration;
+  if(previousRestoration!==undefined)history.scrollRestoration='manual';
+  window.addEventListener('pageshow',function(event){
+    if(event.persisted)return;
+    requestAnimationFrame(function(){
+      window.scrollTo(0,0);
+      if(previousRestoration!==undefined)history.scrollRestoration=previousRestoration;
+    });
+  },{once:true});
+})();
 /* Lance l'intro avant le premier affichage (sauf si l'utilisateur préfère moins d'animations). */
 (function(){
   var d=document.documentElement;
