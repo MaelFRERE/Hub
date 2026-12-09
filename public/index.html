@@ -310,7 +310,7 @@ html.intro .filters{opacity:0;visibility:hidden;pointer-events:none}
 html.is-settle .filters{transition:opacity .55s ease .18s}
 @media (prefers-reduced-motion:reduce){html.is-settle .filters{transition:none}}
 
-/* ---------- Mode veille : le logo en verre sur fond noir ----------
+/* ---------- Mode veille : le logo en verre sur le même fond que le Hub ----------
    Il s'ouvre depuis le logo ou après le délai d'inactivité choisi ; un clic, un toucher ou Échap ramène au hub.
    Réglages en tête de .veille : --veille-vie (ampleur des mouvements), --veille-relief (profondeur),
    --veille-fondu (entrée et sortie) et --veille-taille (taille du logo). */
@@ -332,13 +332,20 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
   --veille-taille:clamp(116px,30vmin,188px);
   /* Regard du logo, posé par le script : --px et --py vont de -1 à 1, --near de 0 à 1 quand le curseur s'approche. */
   --px:0;--py:0;--near:0;
-  /* Le fond est noir quel que soit le thème : le logo garde ses teintes de verre du thème sombre. */
-  --lk:#fff;--lk0:.6;--lk1:.2;--lk2:.36;--lr1:.2;--lcut:.55;--ledge:.3;--lshadow:rgba(0,0,0,.5);
-  position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background-color:#000;
+  position:fixed;inset:0;z-index:100;isolation:isolate;display:grid;place-items:center;overflow:hidden;background-color:var(--bg);
   opacity:0;transition:opacity var(--veille-fondu) ease;
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }
 .veille[hidden]{display:none}
+.veille-backdrop{position:absolute}
+.veille-snake{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;color:var(--fg);opacity:0;transition:opacity .42s ease}
+.veille-snake[hidden]{display:none}
+.veille.is-logo:not(.is-popping) .veille-snake{opacity:1}
+.veille-snake .snake-body{fill:currentColor}
+.veille-snake .snake-head{fill:color-mix(in srgb,var(--fg) 70%,#db438b)}
+.veille-snake .snake-eye{fill:var(--bg)}
+.veille-snake .snake-food{fill:#ed4f99;filter:drop-shadow(0 0 4px rgba(237,79,153,.4))}
+.veille-snake .snake-bit{fill:#ed4f99}
 .veille.is-on{opacity:1;transition-duration:var(--veille-noir)}
 /* Toute la surface ramène au hub. */
 .veille-exit{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;cursor:default;outline:0;-webkit-appearance:none;appearance:none;touch-action:none}
@@ -348,21 +355,22 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 .veille.is-logo .veille-stage{opacity:1}
 .veille-clock{
   position:absolute;inset-inline:0;bottom:calc(50% + var(--veille-taille)/2 + clamp(24px,5vh,52px));
-  text-align:center;pointer-events:none;color:#a1a1aa;letter-spacing:.065em;
+  text-align:center;pointer-events:none;color:var(--muted);letter-spacing:.065em;
   font:500 clamp(20px,4.2vmin,32px)/1 var(--font);font-variant-numeric:tabular-nums;
   opacity:0;transition:opacity var(--veille-logo-fondu) ease;
 }
 .veille.is-logo .veille-clock{opacity:1}
+.veille-clock-seconds{display:block;margin-top:8px;font-size:clamp(10px,2vmin,14px);line-height:1;letter-spacing:.14em;opacity:.73}
 /* Le pop prend le relais : le flottement et les volumes restent figés pendant la sortie. */
 .veille.is-popping .veille-stage,.veille.is-popping .veille-stage *{animation-play-state:paused}
-.veille.is-popping:not(.is-on){transition-duration:.88s;transition-timing-function:cubic-bezier(.36,0,.24,1)}
+.veille.is-popping:not(.is-on){transition-duration:.67s;transition-timing-function:cubic-bezier(.36,0,.24,1)}
 .veille.is-popping .veille-clock{opacity:0;transition-duration:.56s}
 .veille::before{
   content:"";position:absolute;inset:50% auto auto 50%;width:clamp(240px,55vmin,510px);height:clamp(125px,24vmin,235px);
   transform:translate(-50%,-50%) rotate(-36deg);pointer-events:none;opacity:0;
   background:radial-gradient(ellipse at center,rgba(235,77,152,.25),rgba(159,29,100,.10) 38%,transparent 70%);
 }
-.veille.is-popping::before{animation:veille-pop-ripple 1.35s both}
+.veille.is-popping::before{animation:veille-pop-ripple 1s both}
 @keyframes veille-pop-ripple{
   0%,14%{opacity:0;scale:.78}
   41%{opacity:.65;scale:1.02;animation-timing-function:cubic-bezier(.33,.56,.45,1)}
@@ -391,9 +399,8 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
    sa largeur reste réservée (--veille-barre, posée par le script) : rien ne bouge sous la couche. */
 html.veille-lock{overflow:hidden;padding-right:var(--veille-barre,0px)}
 html.veille-lock .backdrop{right:var(--veille-barre,0px)}
-/* Une fois le noir installé, le fond du navigateur suit (barres de l'iPhone) et la lueur du hub se met en pause. */
-html.veille-on{background:#000}
-html.veille-on .backdrop::after{animation-play-state:paused}
+/* Éviter de recalculer la lueur du Hub derrière la veille ; celle de la veille reste animée. */
+html.veille-on body > .backdrop::after{animation-play-state:paused}
 /* « Réduire les animations » : le logo fixe, à plat, sans mouvement ni réaction au curseur. */
 @media (prefers-reduced-motion:reduce){
   .veille{--veille-fondu:.2s;--veille-noir:.2s;--veille-logo-fondu:.2s}
@@ -596,7 +603,9 @@ html.veille-on .backdrop::after{animation-play-state:paused}
 <!-- Mode veille : ouvert par le logo de l'en-tête, fermé par un clic, un toucher ou Échap.
      Le logo y est posé en quatre calques : plaque grise (dos, face) puis plaque rose (dos, face), de l'arrière vers l'avant. -->
 <div class="veille" id="veille" role="dialog" aria-modal="true" aria-label="Mode veille" hidden>
-  <time class="veille-clock" hidden></time>
+  <div class="backdrop veille-backdrop" aria-hidden="true"></div>
+  <svg class="veille-snake" aria-hidden="true" focusable="false" hidden></svg>
+  <time class="veille-clock" hidden><span class="veille-clock-value"></span><span class="veille-clock-seconds" aria-hidden="true"></span></time>
   <div class="veille-stage" aria-hidden="true">
     <div class="veille-aim">
       <div class="veille-logo">
@@ -891,12 +900,15 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   var exit=layer.querySelector('.veille-exit');
   var stage=layer.querySelector('.veille-stage');
   var clock=layer.querySelector('.veille-clock');
+  var clockValue=clock&&clock.querySelector('.veille-clock-value');
+  var clockSeconds=clock&&clock.querySelector('.veille-clock-seconds');
   var clockTimer=0,closingMotion=[];
-  var POP_DURATION=1350,POP_CROSSFADE=500;
+  var POP_DURATION=1000,POP_CROSSFADE=350;
   var main=document.querySelector('main');
   var calm=matchMedia('(prefers-reduced-motion: reduce)');
-  var tints=[].slice.call(document.querySelectorAll('meta[name="theme-color"]'));
-  var tintWas=tints.map(function(m){return m.getAttribute('content')});
+  var snake=layer.querySelector('.veille-snake');
+  var snakeTimer=0,snakeTrack=[],snakeHead=0,snakeSize=0,snakeFood=0,snakeBite=-10;
+  var snakeSvg='http://www.w3.org/2000/svg',snakeCell=15;
   var setting=document.getElementById('veille-delai');
   var settingValue=document.getElementById('veille-delai-valeur');
   function showDelay(){
@@ -1000,10 +1012,92 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     var now=new Date();
     var hh=String(now.getHours()).padStart(2,'0');
     var mm=String(now.getMinutes()).padStart(2,'0');
-    clock.dateTime=hh+':'+mm;
-    clock.textContent=clock.dateTime;
+    var ss=String(now.getSeconds()).padStart(2,'0');
+    clock.dateTime=hh+':'+mm+':'+ss;
+    if(clockValue)clockValue.textContent=hh+':'+mm;
+    if(clockSeconds)clockSeconds.textContent=ss;
     clock.hidden=false;
-    clockTimer=setTimeout(updateClock,60000-now.getSeconds()*1000-now.getMilliseconds());
+    clockTimer=setTimeout(updateClock,1000-now.getMilliseconds());
+  }
+
+  /* Parcours pixel par pixel, à l'écart de l'heure et du logo. Les cibles réapparaissent sur sa route. */
+  function snakePath(w,h){
+    if(w<260||h<300)return [];
+    var edge=w<650?18:30,right=Math.floor((w-2*edge)/snakeCell),bottom=Math.floor((h-2*edge)/snakeCell);
+    var ox=(w-right*snakeCell)/2,oy=(h-bottom*snakeCell)/2,points=[],x=0,y=0;
+    var rightJog=w>=750?3:0,leftJog=w>=1000?4:0;
+    function put(){points.push([ox+x*snakeCell,oy+y*snakeCell])}
+    function go(nx,ny){
+      while(x!==nx||y!==ny){x+=Math.sign(nx-x);y+=Math.sign(ny-y);if(x||y)put()}
+    }
+    put();go(right,0);go(right,Math.floor(bottom*.28));
+    go(right-rightJog,y);go(x,Math.floor(bottom*.71));go(right,y);
+    go(right,bottom);go(0,bottom);go(0,Math.floor(bottom*.70));
+    go(leftJog,y);go(x,Math.floor(bottom*.27));go(0,y);go(0,0);
+    return points;
+  }
+  function snakePixel(parent,cx,cy,size,type,alpha){
+    var r=document.createElementNS(snakeSvg,'rect');
+    r.setAttribute('x',cx-size/2);r.setAttribute('y',cy-size/2);
+    r.setAttribute('width',size);r.setAttribute('height',size);
+    r.setAttribute('rx',type==='snake-body'?2:1.6);
+    r.setAttribute('class',type);
+    if(alpha!==undefined)r.setAttribute('opacity',alpha);
+    parent.appendChild(r);
+  }
+  function renderSnake(){
+    var path=snakeTrack,n=path.length,g=document.createElementNS(snakeSvg,'g');
+    function at(i){return path[((i%n)+n)%n]}
+    var food=at(snakeFood);
+    snakePixel(g,food[0],food[1],8,'snake-food');
+    for(var i=snakeSize-1;i>=0;i--){
+      var tail=at(snakeHead-i),size=i?Math.max(6,11-i*.17):12;
+      snakePixel(g,tail[0],tail[1],size,i?'snake-body':'snake-head',i?Math.max(.15,.55-i*.018):.92);
+    }
+    var a=at(snakeHead),b=at(snakeHead+1),dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]);
+    snakePixel(g,a[0]+dx*3-dy*2,a[1]+dy*3-dx*2,2,'snake-eye');
+    snakePixel(g,a[0]+dx*3+dy*2,a[1]+dy*3+dx*2,2,'snake-eye');
+    var burst=snakeHead-snakeBite;
+    if(burst>=0&&burst<4){
+      var point=at(snakeBite),d=5+burst*4;
+      for(var j=-1;j<=1;j+=2){
+        snakePixel(g,point[0]+j*d,point[1]+d,3,'snake-bit',.8-burst*.18);
+        snakePixel(g,point[0]+j*d,point[1]-d,3,'snake-bit',.8-burst*.18);
+      }
+    }
+    snake.replaceChildren(g);
+  }
+  function stopSnake(){
+    clearTimeout(snakeTimer);
+    snakeTimer=0;
+  }
+  function snakeStep(){
+    stopSnake();
+    if(!snake||state!==1||!hubVisible()||calm.matches)return;
+    snakeHead++;
+    if(snakeHead===snakeFood){
+      snakeSize=snakeSize>=20?5:snakeSize+1;
+      snakeBite=snakeHead;
+      snakeFood=snakeHead+8+Math.floor(Math.random()*9);
+    }
+    renderSnake();
+    snakeTimer=setTimeout(snakeStep,105);
+  }
+  function startSnake(){
+    stopSnake();
+    if(!snake)return;
+    if(state!==1||!hubVisible()||calm.matches||!layer.classList.contains('is-logo')){
+      if(calm.matches)snake.setAttribute('hidden','');
+      return;
+    }
+    var w=innerWidth,h=innerHeight;
+    snakeTrack=snakePath(w,h);
+    snake.toggleAttribute('hidden',!snakeTrack.length);
+    if(!snakeTrack.length)return;
+    snake.setAttribute('viewBox','0 0 '+w+' '+h);
+    snakeHead=Math.floor(snakeTrack.length*.45);snakeSize=5;snakeFood=snakeHead+9;snakeBite=-10;
+    renderSnake();
+    snakeTimer=setTimeout(snakeStep,105);
   }
 
   function playPop(){
@@ -1046,7 +1140,6 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     layer.hidden=false;
     void layer.offsetWidth; /* le fondu part bien de zéro */
     layer.classList.add('is-on');
-    tints.forEach(function(m){m.setAttribute('content','#000000')});
     exit.focus({preventScroll:true});
     if(main)main.inert=true;
     document.addEventListener('keydown',onKey,true);
@@ -1054,6 +1147,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
       root.classList.add('veille-on');
       layer.classList.add('is-logo');
       updateClock();
+      startSnake();
     },fade()+(calm.matches?0:100));
     /* Ouverte à la souris : le logo se tourne tout de suite vers le curseur. */
     size=stage.offsetWidth||168;
@@ -1066,6 +1160,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     state=2;
     clearTimeout(timer);
     stopClock();
+    stopSnake();
     cancelAnimationFrame(raf);raf=0;
     var popTime=playPop();
     if(popTime)timer=setTimeout(fadeBack,popTime);
@@ -1073,7 +1168,6 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   }
   function fadeBack(){
     root.classList.remove('veille-on');
-    tints.forEach(function(m,i){m.setAttribute('content',tintWas[i])});
     layer.classList.remove('is-on');
     var wait=fade();
     /* Garder le focus dans la veille jusqu'à la vraie fin du fondu, même sur une image retardée. */
@@ -1084,6 +1178,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
       layer.hidden=true;
       layer.classList.remove('is-logo','is-popping');
       if(clock)clock.hidden=true;
+      if(snake)snake.setAttribute('hidden','');
       closingMotion.forEach(function(animation){animation.cancel()});
       closingMotion=[];
       root.classList.remove('veille-lock');
@@ -1128,9 +1223,12 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   document.addEventListener('visibilitychange',function(){
     resetIdle();
     updateClock();
+    if(hubVisible())startSnake();else stopSnake();
   });
-  window.addEventListener('pagehide',function(){stopIdleTimer();stopClock()});
-  window.addEventListener('pageshow',function(){resetIdle();updateClock()});
+  window.addEventListener('pagehide',function(){stopIdleTimer();stopClock();stopSnake()});
+  window.addEventListener('pageshow',function(){resetIdle();updateClock();startSnake()});
+  window.addEventListener('resize',startSnake);
+  if(calm.addEventListener)calm.addEventListener('change',startSnake);
   resetIdle();
 })();
 </script>
