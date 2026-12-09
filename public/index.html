@@ -810,7 +810,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
 })();
 </script>
 <script>
-/* ---- Mode veille : ouvert depuis le logo de l'en-tête, fermé d'un clic, d'un toucher ou avec Échap ---- */
+/* ---- Mode veille : depuis le logo ou après 5 min sans interaction ; sortie au clic, au toucher ou avec Échap ---- */
 (function(){
   'use strict';
   var root=document.documentElement;
@@ -823,6 +823,8 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   var calm=matchMedia('(prefers-reduced-motion: reduce)');
   var tints=[].slice.call(document.querySelectorAll('meta[name="theme-color"]'));
   var tintWas=tints.map(function(m){return m.getAttribute('content')});
+  var IDLE_DELAY=5*60*1000;
+  var idleTimer=null,lastActivity=0;
   var GUARD=400; /* un double clic sur le logo ne referme pas la veille aussitôt */
   var state=0;   /* 0 : hub affiché · 1 : veille ouverte · 2 : veille en train de s'effacer */
   var timer=0,since=0,back=null,keys=false,x=0,y=0,width=0;
@@ -868,11 +870,38 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   }
   function rest(){aim.x=aim.y=aim.n=0;follow()}
 
+  function inForeground(){return document.visibilityState==='visible'&&document.hasFocus()}
+  function stopIdleTimer(){
+    if(idleTimer!==null){clearTimeout(idleTimer);idleTimer=null}
+  }
+  function checkIdle(){
+    idleTimer=null;
+    if(state||!inForeground())return;
+    var remaining=IDLE_DELAY-(performance.now()-lastActivity);
+    if(remaining>0){idleTimer=setTimeout(checkIdle,remaining);return}
+    // Ne pas voler le focus d'un champ, notamment pendant la connexion au panneau privé.
+    var active=document.activeElement;
+    if(active&&(active.isContentEditable||active.matches('input,textarea,select')))return;
+    if(root.classList.contains('intro')){idleTimer=setTimeout(checkIdle,1000);return}
+    open();
+  }
+  function noteActivity(e){
+    if((e&&!e.isTrusted)||state||!inForeground())return;
+    lastActivity=performance.now();
+    // Une seule minuterie : les mouvements fréquents ne recréent pas de timer.
+    if(idleTimer===null)idleTimer=setTimeout(checkIdle,IDLE_DELAY);
+  }
+  function resetIdle(){
+    stopIdleTimer();
+    noteActivity();
+  }
+
   function open(e){
     if(state||root.classList.contains('intro'))return;
+    stopIdleTimer();
     state=1;since=performance.now();
     back=document.activeElement;
-    keys=!e||e.detail===0; /* ouverte au clavier (Entrée, Espace) plutôt qu'à la souris ou au doigt */
+    keys=!e||e.detail===0; /* ouverture automatique ou au clavier : restaurer le focus */
     x=pageXOffset;y=pageYOffset;width=innerWidth;
     cur.x=cur.y=cur.n=aim.x=aim.y=aim.n=0;paint();
     /* La page ne défile plus ; la place de la barre de défilement est gardée pour que rien ne bouge dessous. */
@@ -913,6 +942,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
       root.classList.remove('veille-lock');
       root.style.removeProperty('--veille-barre');
       state=0;
+      resetIdle();
     },wait);
   }
 
@@ -937,6 +967,15 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   /* Le logo suit la souris ; quand elle quitte la fenêtre, il revient au centre. */
   layer.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'&&state===1)look(e.clientX,e.clientY)});
   root.addEventListener('mouseleave',function(){if(state===1)rest()});
+  ['pointermove','pointerdown','touchstart','touchmove','click','keydown','input','wheel','scroll','focusin','focusout'].forEach(function(type){
+    document.addEventListener(type,noteActivity,{capture:true,passive:true});
+  });
+  document.addEventListener('visibilitychange',resetIdle);
+  window.addEventListener('blur',stopIdleTimer);
+  window.addEventListener('focus',resetIdle);
+  window.addEventListener('pagehide',stopIdleTimer);
+  window.addEventListener('pageshow',resetIdle);
+  resetIdle();
 })();
 </script>
 </body>
