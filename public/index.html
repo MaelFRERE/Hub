@@ -113,13 +113,18 @@ main{max-width:760px;margin:0 auto;padding:clamp(20px,4.5vh,44px) clamp(20px,5vw
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:flex;align-items:center;gap:10px;margin:0;font-weight:600;font-size:15px;letter-spacing:-.01em}
 .brand .logo{width:30px;height:30px;margin:-2px 0}
-.topbar-right{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px 12px;min-width:0}
-.veille-setting{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-left:9px;border:1px solid color-mix(in srgb,var(--fg) 20%,transparent);border-radius:13px;background:color-mix(in srgb,var(--bg) 94%,var(--fg));color:var(--muted);font:550 12px/1.2 var(--font);white-space:nowrap}
-.veille-setting:focus-within{border-color:var(--focus)}
-.veille-setting select{min-height:42px;padding:4px 7px 4px 1px;border:0;border-radius:12px;background:transparent;color:var(--fg);font:600 16px/1.2 var(--font);cursor:pointer}
-.veille-setting select:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
-.veille-setting option{color:var(--fg);background:var(--bg)}
-@media (max-width:479px){.topbar-right{flex-direction:column;align-items:flex-end;gap:3px}.topbar{align-items:flex-start}}
+.veille-setting{position:absolute;z-index:8;inset:0 -8px auto auto;gap:6px;max-width:100%}
+.veille-setting select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;font:16px var(--font);cursor:pointer}
+.veille-setting svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.veille-setting:has(select:focus-visible){outline:2px solid var(--focus);outline-offset:3px}
+html.intro .veille-setting{visibility:hidden;opacity:0;transform:translateY(18px);pointer-events:none}
+html.is-settle .veille-setting{transition:opacity .6s ease .3s,transform .9s var(--ease) .3s}
+@media(max-width:1099px){.hub-tools{position:relative}}
+@media(max-width:359px){.veille-setting{gap:4px;padding-inline:8px}}
+@media(min-width:1100px){
+  .veille-setting{top:clamp(20px,4.5vh,44px);right:calc((760px - 100vw)/2 + 24px)}
+}
+@media(prefers-reduced-motion:reduce){html.is-settle .veille-setting{transition:none}}
 
 /* ---------- Logo en verre : deux plaques qui s'emboîtent, leur croisement reste vide ---------- */
 .logo{display:block;flex:none;overflow:visible}
@@ -378,52 +383,54 @@ html.veille-on .backdrop::after{animation-play-state:paused}
 </div>
 
 <main>
-  <div class="daily-state" id="daily-state">
-    <button class="daily-trigger" type="button" aria-expanded="false" aria-controls="daily-panel">
-      <span aria-hidden="true">⚡</span> État du jour
-    </button>
-    <section class="daily-panel" id="daily-panel" aria-labelledby="daily-title" hidden>
-      <header class="daily-head">
-        <div><p class="daily-kicker">CAP ELBEUF · PRIVÉ</p><h2 id="daily-title">État du jour</h2></div>
-        <button type="button" class="daily-close" aria-label="Fermer le panneau">×</button>
-      </header>
-      <p class="daily-status" role="status">Ouverture du bilan privé…</p>
-      <form class="daily-login" method="post" hidden>
-        <label for="daily-email">Ton adresse e-mail</label>
-        <input id="daily-email" type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" required>
-        <label for="daily-password">Mot de passe</label>
-        <input id="daily-password" type="password" name="password" autocomplete="current-password" maxlength="256" required>
-        <button type="submit" class="daily-action">Se connecter</button>
-      </form>
-      <button type="button" class="daily-action daily-logout" hidden>Se déconnecter</button>
-      <dl class="daily-metrics" hidden>
-        <div><dt><span aria-hidden="true">⚡</span> Préparation</dt><dd data-daily-field="readiness"></dd></div>
-        <div><dt><span aria-hidden="true">😴</span> Sommeil</dt><dd data-daily-field="sleep"></dd></div>
-        <div><dt><span aria-hidden="true">🔄</span> Récupération</dt><dd data-daily-field="recovery"></dd></div>
-      </dl>
-      <p class="daily-advice" hidden><span aria-hidden="true">🏃</span><span data-daily-field="advice"></span></p>
-    </section>
+  <div class="hub-tools">
+    <div class="daily-state" id="daily-state">
+      <button class="daily-trigger" type="button" aria-expanded="false" aria-controls="daily-panel">
+        <span aria-hidden="true">⚡</span> État du jour
+      </button>
+      <section class="daily-panel" id="daily-panel" aria-labelledby="daily-title" hidden>
+        <header class="daily-head">
+          <div><p class="daily-kicker">CAP ELBEUF · PRIVÉ</p><h2 id="daily-title">État du jour</h2></div>
+          <button type="button" class="daily-close" aria-label="Fermer le panneau">×</button>
+        </header>
+        <p class="daily-status" role="status">Ouverture du bilan privé…</p>
+        <form class="daily-login" method="post" hidden>
+          <label for="daily-email">Ton adresse e-mail</label>
+          <input id="daily-email" type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" required>
+          <label for="daily-password">Mot de passe</label>
+          <input id="daily-password" type="password" name="password" autocomplete="current-password" maxlength="256" required>
+          <button type="submit" class="daily-action">Se connecter</button>
+        </form>
+        <button type="button" class="daily-action daily-logout" hidden>Se déconnecter</button>
+        <dl class="daily-metrics" hidden>
+          <div><dt><span aria-hidden="true">⚡</span> Préparation</dt><dd data-daily-field="readiness"></dd></div>
+          <div><dt><span aria-hidden="true">😴</span> Sommeil</dt><dd data-daily-field="sleep"></dd></div>
+          <div><dt><span aria-hidden="true">🔄</span> Récupération</dt><dd data-daily-field="recovery"></dd></div>
+        </dl>
+        <p class="daily-advice" hidden><span aria-hidden="true">🏃</span><span data-daily-field="advice"></span></p>
+      </section>
+    </div>
+    <label class="daily-trigger veille-setting">
+      <span>Délai de veille</span>
+      <span id="veille-delai-valeur" aria-hidden="true">5 min</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <select id="veille-delai">
+        <option value="30">30 s</option>
+        <option value="300" selected>5 min</option>
+        <option value="1800">30 min</option>
+        <option value="3600">1 h</option>
+        <option value="10800">3 h</option>
+        <option value="0">Jamais</option>
+      </select>
+    </label>
   </div>
 
   <header class="topbar">
     <p class="brand"><button class="brand-logo" type="button" aria-label="Activer le mode veille" aria-haspopup="dialog" aria-controls="veille"><svg class="logo" viewBox="0 0 472 472" aria-hidden="true"><defs><linearGradient id="lgk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="k0"/><stop offset=".55" class="k1"/><stop offset="1" class="k2"/></linearGradient><linearGradient id="lgp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="p0"/><stop offset=".55" class="p1"/><stop offset="1" class="p2"/></linearGradient><linearGradient id="lgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="r0"/><stop offset=".32" class="r1"/><stop offset=".7" class="r1"/><stop offset="1" class="r2"/></linearGradient><filter id="lb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11"/></filter><mask id="lnp" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p cut"/></mask><mask id="lnk" maskUnits="userSpaceOnUse" x="-220" y="-220" width="912" height="912"><rect x="-220" y="-220" width="912" height="912" fill="#fff"/><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k cut"/></mask><clipPath id="lck"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k"/></clipPath><clipPath id="lcp"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p"/></clipPath><clipPath id="lsk"><rect x="118" y="0" width="350" height="350" rx="72" /></clipPath><clipPath id="lsp"><rect x="4" y="121" width="350" height="350" rx="72" /></clipPath></defs><g class="halo-k"><g mask="url(#lnp)"><g class="sq sq-k"><rect x="118" y="0" width="350" height="350" rx="72" fill="url(#lgk)"/><rect x="118" y="0" width="350" height="350" rx="72" class="edge" clip-path="url(#lsk)" filter="url(#lb)"/><rect x="118" y="0" width="350" height="350" rx="72" class="rim" stroke="url(#lgr)"/></g><g clip-path="url(#lck)"><rect x="4" y="121" width="350" height="350" rx="72" class="sq sq-p rim rim-cut"/></g></g></g><g class="halo-p"><g mask="url(#lnk)"><g class="sq sq-p"><rect x="4" y="121" width="350" height="350" rx="72" fill="url(#lgp)"/><rect x="4" y="121" width="350" height="350" rx="72" class="edge" clip-path="url(#lsp)" filter="url(#lb)"/><rect x="4" y="121" width="350" height="350" rx="72" class="rim" stroke="url(#lgr)"/></g><g clip-path="url(#lcp)"><rect x="118" y="0" width="350" height="350" rx="72" class="sq sq-k rim rim-cut"/></g></g></g></svg></button>Mael</p>
-    <div class="topbar-right">
-      <nav class="links" aria-label="Liens utiles">
-        <a href="https://dashboard.render.com/static/srv-daui859srm7s73cc7ea0" target="_blank" rel="noopener noreferrer">Render &#8599;</a>
-        <a href="https://github.com/MaelFRERE" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>
-      </nav>
-      <div class="veille-setting">
-        <label for="veille-delai">Délai de veille</label>
-        <select id="veille-delai">
-          <option value="30">30 s</option>
-          <option value="300" selected>5 min</option>
-          <option value="1800">30 min</option>
-          <option value="3600">1 h</option>
-          <option value="10800">3 h</option>
-          <option value="0">Jamais</option>
-        </select>
-      </div>
-    </div>
+    <nav class="links" aria-label="Liens utiles">
+      <a href="https://dashboard.render.com/static/srv-daui859srm7s73cc7ea0" target="_blank" rel="noopener noreferrer">Render &#8599;</a>
+      <a href="https://github.com/MaelFRERE" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>
+    </nav>
   </header>
 
   <!-- La phrase d'accueil : modifie le texte ici. -->
@@ -849,6 +856,11 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   var tints=[].slice.call(document.querySelectorAll('meta[name="theme-color"]'));
   var tintWas=tints.map(function(m){return m.getAttribute('content')});
   var setting=document.getElementById('veille-delai');
+  var settingValue=document.getElementById('veille-delai-valeur');
+  function showDelay(){
+    var selected=setting.options[setting.selectedIndex];
+    if(settingValue&&selected)settingValue.textContent=selected.textContent;
+  }
   var delayKey='mael-hub:idle-delay:v1';
   var options=setting?[].map.call(setting.options,function(option){return option.value}):[];
   var idleDelay=5*60*1000;
@@ -858,9 +870,11 @@ html.veille-on .backdrop::after{animation-play-state:paused}
       if(options.indexOf(saved)!==-1)setting.value=saved;
     }catch(e){/* Le réglage reste utilisable même sans stockage. */}
     idleDelay=Number(setting.value)*1000;
+    showDelay();
     setting.addEventListener('change',function(){
       if(options.indexOf(setting.value)===-1)return;
       idleDelay=Number(setting.value)*1000;
+      showDelay();
       try{localStorage.setItem(delayKey,setting.value)}catch(e){}
       resetIdle();
     });
