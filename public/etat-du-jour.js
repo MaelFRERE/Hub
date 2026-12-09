@@ -21,6 +21,7 @@
     metrics.hidden = true;
     adviceRow.hidden = true;
     login.hidden = true;
+    login.elements.password.value = "";
     logout.hidden = true;
     for (const k of ["readiness", "sleep", "recovery", "advice"]) field(k).textContent = "";
   }
@@ -76,15 +77,20 @@
   login.addEventListener("submit", async event => {
     event.preventDefault();
     const email = login.elements.email.value.trim();
+    const password = login.elements.password.value;
     const button = login.querySelector("button");
+    if (button.disabled) return;
     const at = revision;
     button.disabled = true;
     try {
-      const message = await window.privateDailyAuth.sendLink(email);
-      if (at === revision) status.textContent = message;
+      const message = await window.privateDailyAuth.signIn(email, password);
+      if (at === revision) {
+        if (message) { status.textContent = message; login.elements.password.focus(); }
+        else fetchState();
+      }
     } catch (e) {
-      if (at === revision) status.textContent = "Impossible d’envoyer le lien pour le moment.";
-    } finally { button.disabled = false; }
+      if (at === revision) status.textContent = "Connexion indisponible pour le moment.";
+    } finally { login.elements.password.value = ""; button.disabled = false; }
   });
   logout.addEventListener("click", async () => {
     clear();

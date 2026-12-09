@@ -283,11 +283,11 @@ html.intro .filters{opacity:0;visibility:hidden;pointer-events:none}
 html.is-settle .filters{transition:opacity .55s ease .18s}
 @media (prefers-reduced-motion:reduce){html.is-settle .filters{transition:none}}
 </style>
-<link rel="stylesheet" href="etat-du-jour.css">
+<link rel="stylesheet" href="etat-du-jour.css?v=direct1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="supabase.min.js" defer></script>
-<script src="etat-du-jour-auth.js" defer></script>
-<script src="etat-du-jour.js" defer></script>
+<script src="etat-du-jour-auth.js?v=direct1" defer></script>
+<script src="etat-du-jour.js?v=direct1" defer></script>
 </head>
 <body>
 
@@ -312,10 +312,12 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
         <button type="button" class="daily-close" aria-label="Fermer le panneau">×</button>
       </header>
       <p class="daily-status" role="status">Ouverture du bilan privé…</p>
-      <form class="daily-login" hidden>
+      <form class="daily-login" method="post" hidden>
         <label for="daily-email">Ton adresse e-mail</label>
         <input id="daily-email" type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" required>
-        <button type="submit" class="daily-action">Recevoir un lien</button>
+        <label for="daily-password">Mot de passe</label>
+        <input id="daily-password" type="password" name="password" autocomplete="current-password" maxlength="256" required>
+        <button type="submit" class="daily-action">Se connecter</button>
       </form>
       <button type="button" class="daily-action daily-logout" hidden>Se déconnecter</button>
       <dl class="daily-metrics" hidden>

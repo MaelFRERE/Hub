@@ -4,7 +4,6 @@
   const client = window.supabase.createClient("https://vyejonhbtiyurdbosidq.supabase.co", "sb_publishable_mLA3F6bZe2JgZrk94cK3wQ_ayHLYPkI", {
     auth: {storageKey:"mael-hub-private-session-v1", persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}
   });
-  const cleanUrl = "https://my-hub-5nev.onrender.com/";
   const msg = new URLSearchParams(location.hash.slice(1));
   const fromEmail = msg.has("access_token") || msg.has("error_code");
   let sessionPromise;
@@ -14,10 +13,13 @@
   });
   window.privateDailyAuth = Object.freeze({
     fromEmail,
-    async sendLink(email) {
-      const {error} = await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:cleanUrl}});
-      if (error?.status === 429) return "Attends un peu avant de redemander un lien.";
-      return "Si cette adresse a accès, tu recevras un lien pour te connecter.";
+    async signIn(email, password) {
+      const {error} = await client.auth.signInWithPassword({email,password});
+      if (!error) return null;
+      if (error.status === 429) return "Trop de tentatives. Réessaie dans un instant.";
+      if (error.code === "email_not_confirmed") return "Ce compte n’a pas encore été confirmé.";
+      if (error.code === "invalid_credentials" || error.status === 400) return "E-mail ou mot de passe incorrect.";
+      return "Connexion indisponible pour le moment.";
     },
     async signOut() {
       const {error} = await client.auth.signOut({scope:"local"});
