@@ -346,6 +346,14 @@ html.is-settle .filters{transition:opacity .55s ease .18s}
 .veille-stage{opacity:0;transition:opacity var(--veille-logo-fondu) ease;
   width:var(--veille-taille);height:var(--veille-taille);perspective:calc(var(--veille-taille)*5.357);pointer-events:none;animation:veille-turn 8.5s ease-in-out infinite alternate,veille-float 3.9s ease-in-out infinite alternate}
 .veille.is-logo .veille-stage{opacity:1}
+.veille-clock{
+  position:absolute;inset-inline:0;bottom:calc(50% + var(--veille-taille)/2 + clamp(24px,5vh,52px));
+  text-align:center;pointer-events:none;color:#a1a1aa;letter-spacing:.065em;
+  font:500 clamp(20px,4.2vmin,32px)/1 var(--font);font-variant-numeric:tabular-nums;
+  opacity:0;transition:opacity var(--veille-logo-fondu) ease;
+}
+.veille.is-logo .veille-clock{opacity:1}
+.veille.is-rejoining .veille-clock{opacity:0;transition-duration:.28s}
 .veille:not(.is-logo) .veille-stage,.veille:not(.is-logo) .veille-stage *{animation:none}
 .veille-aim,.veille-logo{width:100%;height:100%;transform-style:preserve-3d}
 /* Il se tourne vers le curseur, se penche un peu de son côté et gonfle quand on s'approche. */
@@ -573,6 +581,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
 <!-- Mode veille : ouvert par le logo de l'en-tête, fermé par un clic, un toucher ou Échap.
      Le logo y est posé en quatre calques : plaque grise (dos, face) puis plaque rose (dos, face), de l'arrière vers l'avant. -->
 <div class="veille" id="veille" role="dialog" aria-modal="true" aria-label="Mode veille" hidden>
+  <time class="veille-clock" hidden></time>
   <div class="veille-stage" aria-hidden="true">
     <div class="veille-aim">
       <div class="veille-logo">
@@ -866,6 +875,9 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   if(!opener||!layer)return;
   var exit=layer.querySelector('.veille-exit');
   var stage=layer.querySelector('.veille-stage');
+  var clock=layer.querySelector('.veille-clock');
+  var clockTimer=0,closingMotion=[];
+  var REJOIN=300;
   var main=document.querySelector('main');
   var calm=matchMedia('(prefers-reduced-motion: reduce)');
   var tints=[].slice.call(document.querySelectorAll('meta[name="theme-color"]'));
@@ -963,6 +975,33 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     noteActivity();
   }
 
+  function stopClock(){
+    clearTimeout(clockTimer);
+    clockTimer=0;
+  }
+  function updateClock(){
+    stopClock();
+    if(!clock||state!==1||!layer.classList.contains('is-logo')||!hubVisible())return;
+    var now=new Date();
+    var hh=String(now.getHours()).padStart(2,'0');
+    var mm=String(now.getMinutes()).padStart(2,'0');
+    clock.dateTime=hh+':'+mm;
+    clock.textContent=clock.dateTime;
+    clock.hidden=false;
+    clockTimer=setTimeout(updateClock,60000-now.getSeconds()*1000-now.getMilliseconds());
+  }
+
+  function rejoin(){
+    if(calm.matches||!layer.classList.contains('is-logo')||typeof stage.animate!=='function')return 0;
+    var pieces=[].slice.call(stage.querySelectorAll('.veille-aim,.veille-logo,.sq'));
+    var poses=pieces.map(function(piece){return getComputedStyle(piece).transform});
+    layer.classList.add('is-rejoining');
+    closingMotion=pieces.map(function(piece,i){
+      return piece.animate([{transform:poses[i]},{transform:'none'}],{duration:REJOIN,easing:'cubic-bezier(.22,.74,.25,1)',fill:'forwards'});
+    });
+    return REJOIN;
+  }
+
   function open(e){
     if(state||root.classList.contains('intro'))return;
     stopIdleTimer();
@@ -984,6 +1023,7 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     timer=setTimeout(function(){
       root.classList.add('veille-on');
       layer.classList.add('is-logo');
+      updateClock();
     },fade()+(calm.matches?0:100));
     /* Ouverte à la souris : le logo se tourne tout de suite vers le curseur. */
     size=stage.offsetWidth||168;
@@ -995,7 +1035,13 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     if(state!==1)return;
     state=2;
     clearTimeout(timer);
+    stopClock();
     cancelAnimationFrame(raf);raf=0;
+    var joinTime=rejoin();
+    if(joinTime)timer=setTimeout(fadeBack,joinTime);
+    else fadeBack();
+  }
+  function fadeBack(){
     document.removeEventListener('keydown',onKey,true);
     root.classList.remove('veille-on');
     tints.forEach(function(m,i){m.setAttribute('content',tintWas[i])});
@@ -1009,7 +1055,10 @@ html.veille-on .backdrop::after{animation-play-state:paused}
     /* La couche reste en place le temps du fondu : un double toucher n'atteint pas le hub. */
     timer=setTimeout(function(){
       layer.hidden=true;
-      layer.classList.remove('is-logo');
+      layer.classList.remove('is-logo','is-rejoining');
+      if(clock)clock.hidden=true;
+      closingMotion.forEach(function(animation){animation.cancel()});
+      closingMotion=[];
       root.classList.remove('veille-lock');
       root.style.removeProperty('--veille-barre');
       state=0;
@@ -1041,9 +1090,12 @@ html.veille-on .backdrop::after{animation-play-state:paused}
   ['pointermove','pointerdown','touchstart','touchmove','click','keydown','input','wheel','scroll','focusin','focusout'].forEach(function(type){
     document.addEventListener(type,noteActivity,{capture:true,passive:true});
   });
-  document.addEventListener('visibilitychange',resetIdle);
-  window.addEventListener('pagehide',stopIdleTimer);
-  window.addEventListener('pageshow',resetIdle);
+  document.addEventListener('visibilitychange',function(){
+    resetIdle();
+    updateClock();
+  });
+  window.addEventListener('pagehide',function(){stopIdleTimer();stopClock()});
+  window.addEventListener('pageshow',function(){resetIdle();updateClock()});
   resetIdle();
 })();
 </script>
