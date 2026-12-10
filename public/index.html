@@ -973,9 +973,8 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
   var pauseNotice=layer.querySelector('.veille-pause-notice');
   var pauseLabel=layer.querySelector('.veille-pause-label');
   var force=layer.querySelector('.veille-pause-force');
-  var bypassKey='mael-hub:work-breaks:v1:bypass';
+  // Le passage forcé appartient à la page courante, pas au prochain chargement.
   var bypass=null,activePause=null,pauseTimer=0,introTimer=0;
-  try{bypass=sessionStorage.getItem(bypassKey)}catch(e){}
   var paris=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',calendar:'gregory',
     numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit',
     hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -1030,7 +1029,6 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     }
     if(bypass&&(!slot||bypass!==slot.key)){
       bypass=null;
-      try{sessionStorage.removeItem(bypassKey)}catch(e){}
       if(!state)resetIdle();
     }
     if(slot&&!activePause&&bypass!==slot.key){
@@ -1044,7 +1042,6 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     e.stopPropagation();
     if(!activePause)return;
     bypass=activePause.key;
-    try{sessionStorage.setItem(bypassKey,bypass)}catch(err){}
     clearPause();
     close();
   });
