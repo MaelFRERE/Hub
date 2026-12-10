@@ -26,10 +26,31 @@
     });
   },{once:true});
 })();
+/* Évalue une même horloge dès le premier affichage et lors des retours sur le Hub. */
+(function(){
+  var paris=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',calendar:'gregory',
+    numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  var slots=[[600,610,'Petite pause'],[720,760,'Pause déjeuner'],[900,910,'Petite pause']];
+  window.hubPauseAt=function(now){
+    var p={};
+    paris.formatToParts(now).forEach(function(k){p[k.type]=k.value});
+    var day=new Date(Date.UTC(+p.year,+p.month-1,+p.day)).getUTCDay();
+    if(day===0||day===6)return null;
+    var m=Number(p.hour)*60+Number(p.minute);
+    var slot=slots.find(function(v){return v[0]<=m&&m<v[1]});
+    return slot?{key:p.year+'-'+p.month+'-'+p.day+'@'+slot[0],label:slot[2]}:null;
+  };
+})();
 /* Lance l'intro avant le premier affichage (sauf si l'utilisateur préfère moins d'animations). */
 (function(){
   var d=document.documentElement;
   d.classList.add('js');
+  if(window.hubPauseAt(new Date())){
+    d.classList.add('pause-boot');
+    window.__pauseBootGuard=setTimeout(function(){d.classList.remove('pause-boot')},8000);
+    return;
+  }
   d.classList.add('intro','is-loading');
   /* Filet de sécurité : si le script principal plante, le hub s'affiche quand même. */
   window.__introGuard=setTimeout(function(){d.classList.remove('intro','is-loading','is-welcome')},8000);
@@ -371,18 +392,22 @@ html.veille-lock .backdrop{right:var(--veille-barre,0px)}
 /* Éviter de recalculer la lueur du Hub derrière la veille ; celle de la veille reste animée. */
 html.veille-on body > .backdrop::after{animation-play-state:paused}
 /* Écran des pauses de travail. */
+html.pause-boot,html.pause-boot body{background:#09090b}
+html.pause-boot main,html.pause-boot .loader,html.pause-boot body > .backdrop{visibility:hidden}
+
 .veille-clock [hidden],.veille [hidden]{display:none}
 .veille-pause-label{display:block;margin:0 12px 12px;color:var(--fg);font-size:clamp(11px,2.1vmin,14px);
   font-weight:650;letter-spacing:.13em;text-transform:uppercase}
 .veille-pause-notice{position:absolute;z-index:2;inset:0;display:grid;place-content:center;
-  text-align:center;pointer-events:none;padding:24px;color:var(--fg)}
+  text-align:center;pointer-events:none;padding:24px;color:#f4f3f5;background:#09090b}
 .veille-pause-notice p{margin:0;font:650 clamp(29px,7vw,65px)/1.1 var(--font);letter-spacing:-.045em}
 .veille-pause-notice .w{display:inline-block;opacity:0;animation:pause-arrival .68s var(--ease) both;
   animation-delay:calc(.16s + var(--i)*85ms)}
-.veille-pause-notice .w:last-child{color:light-dark(#a41d58,#f48ab8)}
+.veille-pause-notice .w:last-child{color:#f48ab8}
 @keyframes pause-arrival{from{opacity:0;filter:blur(12px);transform:translateY(.35em)}
   to{opacity:1;filter:blur(0);transform:translateY(0)}}
-.veille.is-pause-intro .veille-stage,.veille.is-pause-intro .veille-clock{opacity:0}
+html.pause-boot .veille.is-on{transition-duration:0s}
+.veille.is-pause-intro .veille-stage,.veille.is-pause-intro .veille-clock{visibility:hidden;opacity:0;transition:none}
 .veille-pause-force{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));
   min-height:44px;padding:8px 13px;border:1px solid var(--glass-rim);border-radius:12px;background:var(--bg);
   color:var(--muted);font:600 12px var(--font);cursor:pointer}
@@ -588,7 +613,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
 
 <!-- Mode veille : ouvert par le logo de l'en-tête, fermé par un clic, un toucher ou Échap.
      Le logo y est posé en quatre calques : plaque grise (dos, face) puis plaque rose (dos, face), de l'arrière vers l'avant. -->
-<div class="veille" id="veille" role="dialog" aria-modal="true" aria-label="Mode veille" hidden>
+<div class="veille" id="veille" tabindex="-1" role="dialog" aria-modal="true" aria-label="Mode veille" hidden>
   <div class="backdrop veille-backdrop" aria-hidden="true"></div>
   <div class="veille-clock" hidden>
     <p class="veille-pause-label" hidden></p>
@@ -975,23 +1000,15 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
   var force=layer.querySelector('.veille-pause-force');
   // Le passage forcé appartient à la page courante, pas au prochain chargement.
   var bypass=null,activePause=null,pauseTimer=0,introTimer=0;
-  var paris=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',calendar:'gregory',
-    numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit',
-    hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-  var slots=[[600,610,'Petite pause'],[720,760,'Pause déjeuner'],[900,910,'Petite pause']];
-  function scheduled(now){
-    var p={};
-    paris.formatToParts(now).forEach(function(k){p[k.type]=k.value});
-    var day=new Date(Date.UTC(+p.year,+p.month-1,+p.day)).getUTCDay();
-    if(day===0||day===6)return null;
-    var m=Number(p.hour)*60+Number(p.minute);
-    var slot=slots.find(function(v){return v[0]<=m&&m<v[1]});
-    return slot?{key:p.year+'-'+p.month+'-'+p.day+'@'+slot[0],label:slot[2]}:null;
-  }
+  var scheduled=window.hubPauseAt;
   function finishPauseIntro(){
     clearTimeout(introTimer);
-    layer.classList.remove('is-pause-intro');
     pauseNotice.hidden=true;
+    layer.classList.remove('is-pause-intro');
+    if(!activePause)return;
+    force.hidden=false;
+    layer.classList.add('is-logo');
+    force.focus({preventScroll:true});
     updateClock();
   }
   function beginPause(slot){
@@ -1000,12 +1017,16 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     pauseLabel.textContent=slot.label;
     pauseLabel.hidden=false;
     layer.setAttribute('aria-label',slot.label);
+    layer.classList.remove('is-logo');
     layer.classList.add('is-pause-intro');
     pauseNotice.hidden=false;
     exit.hidden=true;
-    force.hidden=false;
+    force.hidden=true;
+    stopClock();
+    if(clock)clock.hidden=true;
     if(state===0)open();
-    else force.focus({preventScroll:true});
+    else layer.focus({preventScroll:true});
+    clearTimeout(window.__pauseBootGuard);
     clearTimeout(introTimer);
     introTimer=setTimeout(finishPauseIntro,2100);
   }
@@ -1022,6 +1043,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     pauseTimer=0;
     if(!hubVisible())return;
     var now=new Date(),slot=scheduled(now);
+    if(!slot)root.classList.remove('pause-boot');
     var next=60050-(now.getSeconds()*1000+now.getMilliseconds());
     if(activePause&&(!slot||slot.key!==activePause.key)){
       clearPause();
@@ -1101,13 +1123,15 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     layer.hidden=false;
     void layer.offsetWidth; /* le fondu part bien de zéro */
     layer.classList.add('is-on');
-    (activePause?force:exit).focus({preventScroll:true});
+    (activePause?layer:exit).focus({preventScroll:true});
     if(main)main.inert=true;
     document.addEventListener('keydown',onKey,true);
     timer=setTimeout(function(){
       root.classList.add('veille-on');
-      layer.classList.add('is-logo');
-      updateClock();
+      if(!activePause){
+        layer.classList.add('is-logo');
+        updateClock();
+      }
     },fade()+100);
     /* Ouverte à la souris : le logo se tourne tout de suite vers le curseur. */
     size=stage.offsetWidth||168;
@@ -1121,7 +1145,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     clearTimeout(timer);
     stopClock();
     cancelAnimationFrame(raf);raf=0;
-    root.classList.remove('veille-on');
+    root.classList.remove('veille-on','pause-boot');
     layer.classList.remove('is-on');
     var wait=fade();
     /* Garder le focus dans la veille jusqu'à la vraie fin du fondu, même sur une image retardée. */
@@ -1150,7 +1174,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
   function onKey(e){
     var k=e.key;
     if(activePause){
-      if(k==='Tab'){e.preventDefault();force.focus({preventScroll:true});return}
+      if(k==='Tab'){e.preventDefault();(force.hidden?layer:force).focus({preventScroll:true});return}
       if((!e.repeat&&e.target===force)&&(k==='Enter'||k===' '||k==='Spacebar'))return;
       if(k==='Escape'||k==='Esc'||k==='Enter'||k===' '||k==='Spacebar'||/^(Arrow|Page|Home$|End$)/.test(k)){
         e.preventDefault();e.stopPropagation();
