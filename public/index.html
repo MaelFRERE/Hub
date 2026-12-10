@@ -370,6 +370,34 @@ html.veille-lock{overflow:hidden;padding-right:var(--veille-barre,0px)}
 html.veille-lock .backdrop{right:var(--veille-barre,0px)}
 /* Éviter de recalculer la lueur du Hub derrière la veille ; celle de la veille reste animée. */
 html.veille-on body > .backdrop::after{animation-play-state:paused}
+/* Pauses de travail : un réglage local, indépendant du délai d'inactivité. */
+.veille-controls{position:absolute;z-index:8;inset:0 -8px auto auto;display:grid;justify-items:end;gap:4px}
+.veille-controls .veille-setting{position:relative;inset:auto}
+.veille-pause-setting{min-height:44px;padding-inline:10px;font-size:12px}
+.veille-pause-setting[aria-pressed=true]{border-color:#d96699}
+html.intro .veille-pause-setting{visibility:hidden;opacity:0;pointer-events:none}
+html.is-settle .veille-pause-setting{transition:opacity .6s ease .3s}
+@media(max-width:1099px){.hub-tools{min-height:92px}}
+@media(min-width:1100px){
+  .veille-controls{top:clamp(20px,4.5vh,44px);right:calc((760px - 100vw)/2 + 24px)}
+}
+.veille-clock [hidden],.veille [hidden]{display:none}
+.veille-pause-label{display:block;margin:0 12px 12px;color:var(--fg);font-size:clamp(11px,2.1vmin,14px);
+  font-weight:650;letter-spacing:.13em;text-transform:uppercase}
+.veille-pause-notice{position:absolute;z-index:2;inset:0;display:grid;place-content:center;
+  text-align:center;pointer-events:none;padding:24px;color:var(--fg)}
+.veille-pause-notice p{margin:0;font:650 clamp(29px,7vw,65px)/1.1 var(--font);letter-spacing:-.045em}
+.veille-pause-notice .w{display:inline-block;opacity:0;animation:pause-arrival .68s var(--ease) both;
+  animation-delay:calc(.16s + var(--i)*85ms)}
+.veille-pause-notice .w:last-child{color:light-dark(#a41d58,#f48ab8)}
+@keyframes pause-arrival{from{opacity:0;filter:blur(12px);transform:translateY(.35em)}
+  to{opacity:1;filter:blur(0);transform:translateY(0)}}
+.veille.is-pause-intro .veille-stage,.veille.is-pause-intro .veille-clock{opacity:0}
+.veille-pause-force{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));
+  min-height:44px;padding:8px 13px;border:1px solid var(--glass-rim);border-radius:12px;background:var(--bg);
+  color:var(--muted);font:600 12px var(--font);cursor:pointer}
+.veille-pause-force:hover,.veille-pause-force:focus-visible{color:var(--fg)}
+.veille-pause-force:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 </style>
 <link rel="stylesheet" href="etat-du-jour.css?v=garmin2">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -423,6 +451,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
         </section>
       </section>
     </div>
+    <div class="veille-controls">
     <label class="daily-trigger veille-setting">
       <span>Délai de veille</span>
       <span id="veille-delai-valeur" aria-hidden="true">5 min</span>
@@ -436,6 +465,8 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
         <option value="0">Jamais</option>
       </select>
     </label>
+    <button class="daily-trigger veille-pause-setting" id="veille-pause-reglage" type="button" aria-pressed="false" title="Active les pauses automatiques sur ce navigateur">Pauses travail</button>
+    </div>
   </div>
 
   <header class="topbar">
@@ -572,7 +603,16 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
      Le logo y est posé en quatre calques : plaque grise (dos, face) puis plaque rose (dos, face), de l'arrière vers l'avant. -->
 <div class="veille" id="veille" role="dialog" aria-modal="true" aria-label="Mode veille" hidden>
   <div class="backdrop veille-backdrop" aria-hidden="true"></div>
-  <time class="veille-clock" hidden><span class="veille-clock-value"></span><span class="veille-clock-seconds" aria-hidden="true"></span></time>
+  <div class="veille-clock" hidden>
+    <p class="veille-pause-label" hidden></p>
+    <time class="veille-time"><span class="veille-clock-value"></span><span class="veille-clock-seconds" aria-hidden="true"></span></time>
+  </div>
+  <div class="veille-pause-notice" hidden>
+    <p role="status" aria-label="C’est l’heure de ta pause"><span aria-hidden="true"><span class="w" style="--i:0">C’est</span>
+      <span class="w" style="--i:1">l’heure</span> <span class="w" style="--i:2">de</span>
+      <span class="w" style="--i:3">ta</span> <span class="w" style="--i:4">pause</span></span></p>
+  </div>
+  <button class="veille-pause-force" type="button" hidden>Forcer l’accès</button>
   <div class="veille-stage" aria-hidden="true">
     <div class="veille-aim">
       <div class="veille-logo">
@@ -867,6 +907,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
   var exit=layer.querySelector('.veille-exit');
   var stage=layer.querySelector('.veille-stage');
   var clock=layer.querySelector('.veille-clock');
+  var time=layer.querySelector('.veille-time');
   var clockValue=clock&&clock.querySelector('.veille-clock-value');
   var clockSeconds=clock&&clock.querySelector('.veille-clock-seconds');
   var clockTimer=0;
@@ -940,20 +981,111 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
   }
   function rest(){aim.x=aim.y=aim.n=0;follow()}
 
+  var pauseSetting=document.getElementById('veille-pause-reglage');
+  var pauseNotice=layer.querySelector('.veille-pause-notice');
+  var pauseLabel=layer.querySelector('.veille-pause-label');
+  var force=layer.querySelector('.veille-pause-force');
+  var pauseKey='mael-hub:work-breaks:v1', bypassKey=pauseKey+':bypass';
+  var pauses=false,bypass=null,activePause=null,pauseTimer=0,introTimer=0;
+  try{pauses=localStorage.getItem(pauseKey)==='on'}catch(e){}
+  try{bypass=sessionStorage.getItem(bypassKey)}catch(e){}
+  pauseSetting.setAttribute('aria-pressed',String(pauses));
+  var paris=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',calendar:'gregory',
+    numberingSystem:'latn',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  var slots=[[600,610,'Petite pause'],[720,760,'Pause déjeuner'],[900,910,'Petite pause']];
+  function scheduled(now){
+    var p={};
+    paris.formatToParts(now).forEach(function(k){p[k.type]=k.value});
+    if(['lun.','mar.','mer.','jeu.','ven.'].indexOf(p.weekday)===-1)return null;
+    var m=Number(p.hour)*60+Number(p.minute);
+    var slot=slots.find(function(v){return v[0]<=m&&m<v[1]});
+    return slot?{key:p.year+'-'+p.month+'-'+p.day+'@'+slot[0],label:slot[2]}:null;
+  }
+  function finishPauseIntro(){
+    clearTimeout(introTimer);
+    layer.classList.remove('is-pause-intro');
+    pauseNotice.hidden=true;
+    updateClock();
+  }
+  function beginPause(slot){
+    activePause=slot;
+    stopIdleTimer();
+    pauseLabel.textContent=slot.label;
+    pauseLabel.hidden=false;
+    layer.setAttribute('aria-label',slot.label);
+    layer.classList.add('is-pause-intro');
+    pauseNotice.hidden=false;
+    exit.hidden=true;
+    force.hidden=false;
+    if(state===0)open();
+    else force.focus({preventScroll:true});
+    clearTimeout(introTimer);
+    introTimer=setTimeout(finishPauseIntro,2100);
+  }
+  function clearPause(){
+    activePause=null;
+    finishPauseIntro();
+    pauseLabel.hidden=true;
+    layer.setAttribute('aria-label','Mode veille');
+    exit.hidden=false;
+    force.hidden=true;
+  }
+  function syncPause(){
+    clearTimeout(pauseTimer);
+    pauseTimer=0;
+    if(!hubVisible())return;
+    if(!pauses){
+      if(activePause){clearPause();close()}
+      return;
+    }
+    var now=new Date(),slot=scheduled(now);
+    var next=60050-(now.getSeconds()*1000+now.getMilliseconds());
+    if(activePause&&(!slot||slot.key!==activePause.key)){
+      clearPause();
+      close();
+    }
+    if(!slot&&bypass){
+      bypass=null;
+      try{sessionStorage.removeItem(bypassKey)}catch(e){}
+      if(!state)resetIdle();
+    }
+    if(slot&&!activePause&&bypass!==slot.key){
+      if(root.classList.contains('intro')||state===2)next=Math.min(next,200);
+      else beginPause(slot);
+    }
+    pauseTimer=setTimeout(syncPause,next);
+  }
+  pauseSetting.addEventListener('click',function(){
+    pauses=!pauses;
+    pauseSetting.setAttribute('aria-pressed',String(pauses));
+    try{localStorage.setItem(pauseKey,pauses?'on':'off')}catch(e){}
+    if(!pauses)resetIdle();
+    syncPause();
+  });
+  force.addEventListener('click',function(e){
+    e.stopPropagation();
+    if(!activePause)return;
+    bypass=activePause.key;
+    try{sessionStorage.setItem(bypassKey,bypass)}catch(err){}
+    clearPause();
+    close();
+  });
+
   function hubVisible(){return document.visibilityState==='visible'}
   function stopIdleTimer(){
     if(idleTimer!==null){clearTimeout(idleTimer);idleTimer=null}
   }
   function checkIdle(){
     idleTimer=null;
-    if(!idleDelay||state||!hubVisible())return;
+    if(!idleDelay||state||!hubVisible()||(pauses&&bypass))return;
     var remaining=idleDelay-(performance.now()-lastActivity);
     if(remaining>0){idleTimer=setTimeout(checkIdle,remaining);return}
     if(root.classList.contains('intro')){idleTimer=setTimeout(checkIdle,1000);return}
     open();
   }
   function noteActivity(e){
-    if(!idleDelay||(e&&!e.isTrusted)||state||!hubVisible())return;
+    if(!idleDelay||(e&&!e.isTrusted)||state||!hubVisible()||(pauses&&bypass))return;
     lastActivity=performance.now();
     // Une seule minuterie : les mouvements fréquents ne recréent pas de timer.
     if(idleTimer===null)idleTimer=setTimeout(checkIdle,idleDelay);
@@ -974,7 +1106,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     var hh=String(now.getHours()).padStart(2,'0');
     var mm=String(now.getMinutes()).padStart(2,'0');
     var ss=String(now.getSeconds()).padStart(2,'0');
-    clock.dateTime=hh+':'+mm+':'+ss;
+    time.dateTime=hh+':'+mm+':'+ss;
     if(clockValue)clockValue.textContent=hh+':'+mm;
     if(clockSeconds)clockSeconds.textContent=ss;
     clock.hidden=false;
@@ -995,7 +1127,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     layer.hidden=false;
     void layer.offsetWidth; /* le fondu part bien de zéro */
     layer.classList.add('is-on');
-    exit.focus({preventScroll:true});
+    (activePause?force:exit).focus({preventScroll:true});
     if(main)main.inert=true;
     document.addEventListener('keydown',onKey,true);
     timer=setTimeout(function(){
@@ -1043,6 +1175,14 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
 
   function onKey(e){
     var k=e.key;
+    if(activePause){
+      if(k==='Tab'){e.preventDefault();force.focus({preventScroll:true});return}
+      if((!e.repeat&&e.target===force)&&(k==='Enter'||k===' '||k==='Spacebar'))return;
+      if(k==='Escape'||k==='Esc'||k==='Enter'||k===' '||k==='Spacebar'||/^(Arrow|Page|Home$|End$)/.test(k)){
+        e.preventDefault();e.stopPropagation();
+      }
+      return;
+    }
     if(k==='Escape'||k==='Esc'){e.preventDefault();e.stopPropagation();close();return}
     /* Rien d'autre n'agit sur le hub caché : ni la tabulation, ni les touches de défilement, ni une touche maintenue. */
     var held=e.repeat&&(k==='Enter'||k===' ');
@@ -1050,7 +1190,7 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
     if(k==='Tab'||held||space||/^(Arrow|Page|Home$|End$)/.test(k))e.preventDefault();
   }
 
-  function wake(){if(performance.now()-since>=GUARD)close()}
+  function wake(){if(!activePause&&performance.now()-since>=GUARD)close()}
 
   opener.addEventListener('pointerdown',function(e){pointer=e.pointerType});
   opener.addEventListener('click',open);
@@ -1067,11 +1207,21 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
   });
   document.addEventListener('visibilitychange',function(){
     resetIdle();
+    syncPause();
     updateClock();
   });
-  window.addEventListener('pagehide',function(){stopIdleTimer();stopClock()});
-  window.addEventListener('pageshow',function(){resetIdle();updateClock()});
+  window.addEventListener('pagehide',function(){stopIdleTimer();stopClock();clearTimeout(pauseTimer)});
+  window.addEventListener('pageshow',function(){resetIdle();syncPause();updateClock()});
+  window.addEventListener('focus',syncPause);
+  window.addEventListener('storage',function(e){
+    if(e.key!==pauseKey)return;
+    pauses=e.newValue==='on';
+    pauseSetting.setAttribute('aria-pressed',String(pauses));
+    syncPause();
+    if(!pauses)resetIdle();
+  });
   resetIdle();
+  syncPause();
 })();
 </script>
 </body>
