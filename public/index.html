@@ -392,20 +392,26 @@ html.veille-lock .backdrop{right:var(--veille-barre,0px)}
 /* Éviter de recalculer la lueur du Hub derrière la veille ; celle de la veille reste animée. */
 html.veille-on body > .backdrop::after{animation-play-state:paused}
 /* Écran des pauses de travail. */
-html.pause-boot,html.pause-boot body{background:#09090b}
+html.pause-boot,html.pause-boot body{background:var(--bg)}
 html.pause-boot main,html.pause-boot .loader,html.pause-boot body > .backdrop{visibility:hidden}
 
 .veille-clock [hidden],.veille [hidden]{display:none}
 .veille-pause-label{display:block;margin:0 12px 12px;color:var(--fg);font-size:clamp(11px,2.1vmin,14px);
   font-weight:650;letter-spacing:.13em;text-transform:uppercase}
-.veille-pause-notice{position:absolute;z-index:2;inset:0;display:grid;place-content:center;
-  text-align:center;pointer-events:none;padding:24px;color:#f4f3f5;background:#09090b}
-.veille-pause-notice p{margin:0;font:650 clamp(29px,7vw,65px)/1.1 var(--font);letter-spacing:-.045em}
+.veille-pause-notice{position:absolute;z-index:2;inset:0;display:grid;place-items:center;
+  text-align:center;pointer-events:none;padding:clamp(20px,6vw,48px);color:var(--fg)}
+.veille-pause-copy{margin:0;max-width:100%;font:600 clamp(26px,5.25vmin,54px)/1.07 var(--font);letter-spacing:-.055em;
+  animation:pause-copy-fade 2.4s linear both}
+.veille-pause-line{display:flex;justify-content:center;flex-wrap:wrap;column-gap:.22em;row-gap:.1em}
 .veille-pause-notice .w{display:inline-block;opacity:0;animation:pause-arrival .68s var(--ease) both;
-  animation-delay:calc(.16s + var(--i)*85ms)}
-.veille-pause-notice .w:last-child{color:#f48ab8}
-@keyframes pause-arrival{from{opacity:0;filter:blur(12px);transform:translateY(.35em)}
+  animation-delay:calc(.12s + var(--i)*90ms)}
+.veille-pause-notice .pause-emphasis{display:block;width:max-content;max-width:100%;margin:.07em auto 0;
+  color:#b32062;font-size:clamp(46px,10vmin,105px);font-weight:680;letter-spacing:-.07em}
+@media(prefers-color-scheme:dark){.veille-pause-notice .pause-emphasis{color:#f18cb9}}
+@keyframes pause-arrival{from{opacity:0;filter:blur(9px);transform:translateY(.32em)}
   to{opacity:1;filter:blur(0);transform:translateY(0)}}
+@keyframes pause-copy-fade{0%,79%{opacity:1;filter:blur(0);transform:translateY(0)}
+  100%{opacity:0;filter:blur(5px);transform:translateY(-.1em)}}
 html.pause-boot .veille.is-on{transition-duration:0s}
 .veille.is-pause-intro .veille-stage,.veille.is-pause-intro .veille-clock{visibility:hidden;opacity:0;transition:none}
 .veille-pause-force{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));
@@ -620,9 +626,12 @@ html.pause-boot .veille.is-on{transition-duration:0s}
     <time class="veille-time"><span class="veille-clock-value"></span><span class="veille-clock-seconds" aria-hidden="true"></span></time>
   </div>
   <div class="veille-pause-notice" hidden>
-    <p role="status" aria-label="C’est l’heure de ta pause"><span aria-hidden="true"><span class="w" style="--i:0">C’est</span>
+    <p class="veille-pause-copy" role="status" aria-label="C’est l’heure de ta pause">
+      <span class="veille-pause-line" aria-hidden="true"><span class="w" style="--i:0">C’est</span>
       <span class="w" style="--i:1">l’heure</span> <span class="w" style="--i:2">de</span>
-      <span class="w" style="--i:3">ta</span> <span class="w" style="--i:4">pause</span></span></p>
+      <span class="w" style="--i:3">ta</span></span>
+      <strong class="w pause-emphasis" style="--i:4" aria-hidden="true">pause</strong>
+    </p>
   </div>
   <button class="veille-pause-force" type="button" hidden>Forcer l’accès</button>
   <div class="veille-stage" aria-hidden="true">
@@ -1011,6 +1020,9 @@ html.pause-boot .veille.is-on{transition-duration:0s}
     force.focus({preventScroll:true});
     updateClock();
   }
+  pauseNotice.addEventListener('animationend',function(e){
+    if(e.animationName==='pause-copy-fade'&&activePause&&layer.classList.contains('is-pause-intro'))finishPauseIntro();
+  });
   function beginPause(slot){
     activePause=slot;
     stopIdleTimer();
@@ -1028,7 +1040,7 @@ html.pause-boot .veille.is-on{transition-duration:0s}
     else layer.focus({preventScroll:true});
     clearTimeout(window.__pauseBootGuard);
     clearTimeout(introTimer);
-    introTimer=setTimeout(finishPauseIntro,2100);
+    introTimer=setTimeout(finishPauseIntro,2550);
   }
   function clearPause(){
     activePause=null;
