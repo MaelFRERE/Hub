@@ -371,11 +371,11 @@ html.veille-lock .backdrop{right:var(--veille-barre,0px)}
 /* Éviter de recalculer la lueur du Hub derrière la veille ; celle de la veille reste animée. */
 html.veille-on body > .backdrop::after{animation-play-state:paused}
 </style>
-<link rel="stylesheet" href="etat-du-jour.css?v=motion1">
+<link rel="stylesheet" href="etat-du-jour.css?v=garmin2">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="supabase.min.js" defer></script>
-<script src="etat-du-jour-auth.js?v=garmin1" defer></script>
-<script src="etat-du-jour.js?v=garmin1" defer></script>
+<script src="etat-du-jour-auth.js?v=garmin2" defer></script>
+<script src="etat-du-jour.js?v=garmin2" defer></script>
 </head>
 <body>
 
@@ -409,16 +409,17 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
           <button type="submit" class="daily-action">Se connecter</button>
         </form>
         <button type="button" class="daily-action daily-logout" hidden>Se déconnecter</button>
-        <dl class="daily-metrics" hidden>
-          <div><dt><span aria-hidden="true">⚡</span> Préparation</dt><dd data-daily-field="readiness"></dd></div>
-          <div><dt><span aria-hidden="true">😴</span> Sommeil</dt><dd data-daily-field="sleep"></dd></div>
-          <div><dt><span aria-hidden="true">🔄</span> Récupération</dt><dd data-daily-field="recovery"></dd></div>
-        </dl>
-        <p class="daily-advice" hidden><span aria-hidden="true">🏃</span><span data-daily-field="advice"></span></p>
         <section class="daily-garmin" aria-label="Données Garmin synchronisées" hidden>
-          <p class="daily-status">Depuis Garmin Connect</p>
-          <p class="daily-status" data-garmin-sleep hidden></p>
-          <p class="daily-status" data-garmin-runs hidden></p>
+          <dl class="daily-metrics">
+            <div hidden><dt><span aria-hidden="true">😴</span> Dernière nuit</dt><dd data-garmin="sleep"></dd></div>
+            <div hidden><dt><span aria-hidden="true">🔋</span> Body Battery</dt><dd data-garmin="bodyBattery"></dd></div>
+            <div hidden><dt><span aria-hidden="true">❤️</span> FC au repos</dt><dd data-garmin="restingBpm"></dd></div>
+            <div hidden><dt><span aria-hidden="true">〰️</span> VFC cette nuit</dt><dd data-garmin="hrvMs"></dd></div>
+            <div hidden><dt><span aria-hidden="true">🌡️</span> Stress moyen</dt><dd data-garmin="avgStress"></dd></div>
+          </dl>
+          <div class="daily-garmin-activity" hidden>
+            <strong>🏃 Course d’hier</strong><p data-garmin="runs"></p>
+          </div>
         </section>
       </section>
     </div>

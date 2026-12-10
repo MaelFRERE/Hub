@@ -15,7 +15,6 @@
 .daily-metrics div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-radius:10px;background:color-mix(in srgb,var(--bg) 90%,var(--fg));padding:8px;font-size:12px}
 .daily-metrics dt,.daily-metrics dd{margin:0}
 .daily-metrics dd{text-align:right;font-weight:650}
-.daily-advice{display:flex;gap:7px;margin:0;padding:9px;border-radius:10px;background:color-mix(in srgb,var(--bg) 88%,#d96699);font-size:13px;color:var(--fg)}
 @media(max-width:600px){.daily-panel{width:100%}}
 .daily-login{display:grid;gap:8px;margin-top:12px}
 .daily-login label{font-size:12px}
@@ -34,3 +33,7 @@ html.is-settle .daily-state{transition:opacity .6s ease .3s,transform .9s var(--
 @media(min-width:1100px){
   .daily-state{position:absolute;top:clamp(20px,4.5vh,44px);left:calc((760px - 100vw)/2 + 24px);width:320px;margin:0}
 }
+
+.daily-panel{max-height:calc(100dvh - 7rem);overflow:auto}
+.daily-garmin-activity{margin-top:9px;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--bg) 90%,var(--fg));font-size:12px}
+.daily-garmin-activity p{margin:4px 0 0;color:var(--muted);overflow-wrap:anywhere}
