@@ -370,17 +370,7 @@ html.veille-lock{overflow:hidden;padding-right:var(--veille-barre,0px)}
 html.veille-lock .backdrop{right:var(--veille-barre,0px)}
 /* Éviter de recalculer la lueur du Hub derrière la veille ; celle de la veille reste animée. */
 html.veille-on body > .backdrop::after{animation-play-state:paused}
-/* Pauses de travail : un réglage local, indépendant du délai d'inactivité. */
-.veille-controls{position:absolute;z-index:8;inset:0 -8px auto auto;display:grid;justify-items:end;gap:4px}
-.veille-controls .veille-setting{position:relative;inset:auto}
-.veille-pause-setting{min-height:44px;padding-inline:10px;font-size:12px}
-.veille-pause-setting[aria-pressed=true]{border-color:#d96699}
-html.intro .veille-pause-setting{visibility:hidden;opacity:0;pointer-events:none}
-html.is-settle .veille-pause-setting{transition:opacity .6s ease .3s}
-@media(max-width:1099px){.hub-tools{min-height:92px}}
-@media(min-width:1100px){
-  .veille-controls{top:clamp(20px,4.5vh,44px);right:calc((760px - 100vw)/2 + 24px)}
-}
+/* Écran des pauses de travail. */
 .veille-clock [hidden],.veille [hidden]{display:none}
 .veille-pause-label{display:block;margin:0 12px 12px;color:var(--fg);font-size:clamp(11px,2.1vmin,14px);
   font-weight:650;letter-spacing:.13em;text-transform:uppercase}
@@ -451,7 +441,6 @@ html.is-settle .veille-pause-setting{transition:opacity .6s ease .3s}
         </section>
       </section>
     </div>
-    <div class="veille-controls">
     <label class="daily-trigger veille-setting">
       <span>Délai de veille</span>
       <span id="veille-delai-valeur" aria-hidden="true">5 min</span>
@@ -465,8 +454,6 @@ html.is-settle .veille-pause-setting{transition:opacity .6s ease .3s}
         <option value="0">Jamais</option>
       </select>
     </label>
-    <button class="daily-trigger veille-pause-setting" id="veille-pause-reglage" type="button" aria-pressed="false" title="Active les pauses automatiques sur ce navigateur">Pauses travail</button>
-    </div>
   </div>
 
   <header class="topbar">
@@ -697,6 +684,7 @@ html.is-settle .veille-pause-setting{transition:opacity .6s ease .3s}
     clearTimeout(window.__introGuard);
     root.classList.add('is-settle');
     root.classList.remove('intro','is-loading','is-welcome');
+    removeEventListener('hub:skip-intro',skip);
     removeEventListener('resize',centre);
     setTimeout(finish,SETTLE);
   }
@@ -710,6 +698,7 @@ html.is-settle .veille-pause-setting{transition:opacity .6s ease .3s}
   function skip(){settle();removeEventListener('pointerdown',skip);removeEventListener('keydown',skip)}
   addEventListener('pointerdown',skip);
   addEventListener('keydown',skip);
+  addEventListener('hub:skip-intro',skip);
 
   /* La goutte se charge ; on attend aussi que la police soit prête (2,5 s au plus). */
   var fontsReady=false;
@@ -981,23 +970,21 @@ html.is-settle .veille-pause-setting{transition:opacity .6s ease .3s}
   }
   function rest(){aim.x=aim.y=aim.n=0;follow()}
 
-  var pauseSetting=document.getElementById('veille-pause-reglage');
   var pauseNotice=layer.querySelector('.veille-pause-notice');
   var pauseLabel=layer.querySelector('.veille-pause-label');
   var force=layer.querySelector('.veille-pause-force');
-  var pauseKey='mael-hub:work-breaks:v1', bypassKey=pauseKey+':bypass';
-  var pauses=false,bypass=null,activePause=null,pauseTimer=0,introTimer=0;
-  try{pauses=localStorage.getItem(pauseKey)==='on'}catch(e){}
+  var bypassKey='mael-hub:work-breaks:v1:bypass';
+  var bypass=null,activePause=null,pauseTimer=0,introTimer=0;
   try{bypass=sessionStorage.getItem(bypassKey)}catch(e){}
-  pauseSetting.setAttribute('aria-pressed',String(pauses));
   var paris=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',calendar:'gregory',
-    numberingSystem:'latn',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',
+    numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit',
     hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   var slots=[[600,610,'Petite pause'],[720,760,'Pause déjeuner'],[900,910,'Petite pause']];
   function scheduled(now){
     var p={};
     paris.formatToParts(now).forEach(function(k){p[k.type]=k.value});
-    if(['lun.','mar.','mer.','jeu.','ven.'].indexOf(p.weekday)===-1)return null;
+    var day=new Date(Date.UTC(+p.year,+p.month-1,+p.day)).getUTCDay();
+    if(day===0||day===6)return null;
     var m=Number(p.hour)*60+Number(p.minute);
     var slot=slots.find(function(v){return v[0]<=m&&m<v[1]});
     return slot?{key:p.year+'-'+p.month+'-'+p.day+'@'+slot[0],label:slot[2]}:null;
@@ -1035,34 +1022,24 @@ html.is-settle .veille-pause-setting{transition:opacity .6s ease .3s}
     clearTimeout(pauseTimer);
     pauseTimer=0;
     if(!hubVisible())return;
-    if(!pauses){
-      if(activePause){clearPause();close()}
-      return;
-    }
     var now=new Date(),slot=scheduled(now);
     var next=60050-(now.getSeconds()*1000+now.getMilliseconds());
     if(activePause&&(!slot||slot.key!==activePause.key)){
       clearPause();
       close();
     }
-    if(!slot&&bypass){
+    if(bypass&&(!slot||bypass!==slot.key)){
       bypass=null;
       try{sessionStorage.removeItem(bypassKey)}catch(e){}
       if(!state)resetIdle();
     }
     if(slot&&!activePause&&bypass!==slot.key){
+      if(root.classList.contains('intro'))window.dispatchEvent(new Event('hub:skip-intro'));
       if(root.classList.contains('intro')||state===2)next=Math.min(next,200);
       else beginPause(slot);
     }
     pauseTimer=setTimeout(syncPause,next);
   }
-  pauseSetting.addEventListener('click',function(){
-    pauses=!pauses;
-    pauseSetting.setAttribute('aria-pressed',String(pauses));
-    try{localStorage.setItem(pauseKey,pauses?'on':'off')}catch(e){}
-    if(!pauses)resetIdle();
-    syncPause();
-  });
   force.addEventListener('click',function(e){
     e.stopPropagation();
     if(!activePause)return;
@@ -1078,14 +1055,14 @@ html.is-settle .veille-pause-setting{transition:opacity .6s ease .3s}
   }
   function checkIdle(){
     idleTimer=null;
-    if(!idleDelay||state||!hubVisible()||(pauses&&bypass))return;
+    if(!idleDelay||state||!hubVisible()||bypass)return;
     var remaining=idleDelay-(performance.now()-lastActivity);
     if(remaining>0){idleTimer=setTimeout(checkIdle,remaining);return}
     if(root.classList.contains('intro')){idleTimer=setTimeout(checkIdle,1000);return}
     open();
   }
   function noteActivity(e){
-    if(!idleDelay||(e&&!e.isTrusted)||state||!hubVisible()||(pauses&&bypass))return;
+    if(!idleDelay||(e&&!e.isTrusted)||state||!hubVisible()||bypass)return;
     lastActivity=performance.now();
     // Une seule minuterie : les mouvements fréquents ne recréent pas de timer.
     if(idleTimer===null)idleTimer=setTimeout(checkIdle,idleDelay);
@@ -1213,13 +1190,6 @@ html.is-settle .veille-pause-setting{transition:opacity .6s ease .3s}
   window.addEventListener('pagehide',function(){stopIdleTimer();stopClock();clearTimeout(pauseTimer)});
   window.addEventListener('pageshow',function(){resetIdle();syncPause();updateClock()});
   window.addEventListener('focus',syncPause);
-  window.addEventListener('storage',function(e){
-    if(e.key!==pauseKey)return;
-    pauses=e.newValue==='on';
-    pauseSetting.setAttribute('aria-pressed',String(pauses));
-    syncPause();
-    if(!pauses)resetIdle();
-  });
   resetIdle();
   syncPause();
 })();
