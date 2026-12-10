@@ -11,6 +11,9 @@
   const logout = root.querySelector(".daily-logout");
   const adviceRow = root.querySelector(".daily-advice");
   const field = name => root.querySelector('[data-daily-field="' + name + '"]');
+  const garmin = root.querySelector(".daily-garmin");
+  const garminSleep = garmin.querySelector("[data-garmin-sleep]");
+  const garminRuns = garmin.querySelector("[data-garmin-runs]");
   const zone = "Europe/Paris";
   const score = n => Number.isInteger(n) && n >= 1 && n <= 5 ? n + "/5" : "Non disponible";
   const duration = n => Number.isInteger(n) && n >= 0 && n <= 10080 ?
@@ -18,12 +21,43 @@
   let aborter;
   let revision = 0;
   function clear() {
+    garmin.hidden = true;
+    garminSleep.hidden = true;
+    garminSleep.textContent = "";
+    garminRuns.hidden = true;
+    garminRuns.textContent = "";
     metrics.hidden = true;
     adviceRow.hidden = true;
     login.hidden = true;
     login.elements.password.value = "";
     logout.hidden = true;
     for (const k of ["readiness", "sleep", "recovery", "advice"]) field(k).textContent = "";
+  }
+  async function fetchGarmin(epoch, signal, today) {
+    try {
+      const result = await window.readPrivateGarminSummary?.({signal});
+      if (epoch !== revision || result?.date !== today) return;
+      const minutes = duration(result.sleep?.minutes);
+      const n = result.sleep?.score;
+      const parts = [minutes, Number.isInteger(n) && n >= 0 && n <= 100 ? n + "/100" : null].filter(Boolean);
+      if (parts.length) {
+        garminSleep.textContent = "Dernière nuit : " + parts.join(" · ");
+        garminSleep.hidden = false;
+      }
+      const y = new Date(today + "T12:00:00Z");
+      y.setUTCDate(y.getUTCDate() - 1);
+      if (result.activityDate === y.toISOString().slice(0, 10) && Array.isArray(result.runs)) {
+        const km = new Intl.NumberFormat("fr-FR", {maximumFractionDigits:2});
+        const runs = result.runs.slice(0,6).map(run => [
+          run?.treadmill === true ? "Tapis" : "Course",
+          Number.isInteger(run?.meters) && run.meters > 0 ? km.format(run.meters / 1000) + " km" : null,
+          Number.isInteger(run?.seconds) && run.seconds > 0 ? duration(Math.round(run.seconds / 60)) : null
+        ].filter(Boolean).join(" · "));
+        garminRuns.textContent = runs.length ? "Hier : " + runs.join(" / ") : "Hier : aucune course synchronisée";
+        garminRuns.hidden = false;
+      }
+      garmin.hidden = garminSleep.hidden && garminRuns.hidden;
+    } catch { /* L'API est facultative : le bilan d'origine reste intact. */ }
   }
   async function fetchState() {
     clear();
@@ -42,6 +76,7 @@
       if (current?.state === "locked") { status.textContent = "Connecte-toi pour voir ton état du jour."; login.hidden = false; return; }
       logout.hidden = false;
       const date = new Intl.DateTimeFormat("sv-SE", {timeZone: zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+      void fetchGarmin(epoch, aborter.signal, date);
       const ts = new Date(current?.checkedAt ?? "");
       if (current?.state !== "ready" || current.date !== date || !Number.isFinite(+ts) || ts > Date.now()) {
         status.textContent = "En attente de synchro Garmin."; return;

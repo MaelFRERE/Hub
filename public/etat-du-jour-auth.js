@@ -1,7 +1,8 @@
 (() => {
   "use strict";
   if (!window.supabase?.createClient) return;
-  const client = window.supabase.createClient("https://vyejonhbtiyurdbosidq.supabase.co", "sb_publishable_mLA3F6bZe2JgZrk94cK3wQ_ayHLYPkI", {
+  const [url, publishableKey] = ["https://vyejonhbtiyurdbosidq.supabase.co", "sb_publishable_mLA3F6bZe2JgZrk94cK3wQ_ayHLYPkI"];
+  const client = window.supabase.createClient(url, publishableKey, {
     auth: {storageKey:"mael-hub-private-session-v1", persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}
   });
   const msg = new URLSearchParams(location.hash.slice(1));
@@ -27,6 +28,17 @@
       sessionPromise = null;
     },
   });
+  window.readPrivateGarminSummary = async ({signal}) => {
+    if (sessionPromise) await sessionPromise;
+    const active = await session();
+    if (!active) return null;
+    const response = await fetch(url + "/functions/v1/garmin-summary", {
+      headers:{apikey:publishableKey, Authorization:"Bearer " + active.access_token},
+      cache:"no-store", credentials:"omit", signal
+    });
+    if (!response.ok) return null;
+    return response.json();
+  };
   window.readPrivateDailyState = async ({signal}) => {
     if (sessionPromise) await sessionPromise;
     if (!await session()) return {state:"locked"};

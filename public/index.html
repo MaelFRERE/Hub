@@ -374,8 +374,8 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
 <link rel="stylesheet" href="etat-du-jour.css?v=motion1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="supabase.min.js" defer></script>
-<script src="etat-du-jour-auth.js?v=direct1" defer></script>
-<script src="etat-du-jour.js?v=direct1" defer></script>
+<script src="etat-du-jour-auth.js?v=garmin1" defer></script>
+<script src="etat-du-jour.js?v=garmin1" defer></script>
 </head>
 <body>
 
@@ -415,6 +415,11 @@ html.veille-on body > .backdrop::after{animation-play-state:paused}
           <div><dt><span aria-hidden="true">🔄</span> Récupération</dt><dd data-daily-field="recovery"></dd></div>
         </dl>
         <p class="daily-advice" hidden><span aria-hidden="true">🏃</span><span data-daily-field="advice"></span></p>
+        <section class="daily-garmin" aria-label="Données Garmin synchronisées" hidden>
+          <p class="daily-status">Depuis Garmin Connect</p>
+          <p class="daily-status" data-garmin-sleep hidden></p>
+          <p class="daily-status" data-garmin-runs hidden></p>
+        </section>
       </section>
     </div>
     <label class="daily-trigger veille-setting">
