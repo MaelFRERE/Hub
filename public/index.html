@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Mael</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/hub-touch-180.png">
+<link rel="manifest" href="/hub.webmanifest">
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 /* Un rechargement repart du haut ; les navigations Précédent/Suivant restent gérées par le navigateur. */
@@ -1239,6 +1240,13 @@ html.pause-boot .veille.is-on{transition-duration:0s}
   resetIdle();
   syncPause();
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/hub-sw.js').catch(function () {});
+  }, {once: true});
+}
 </script>
 </body>
 </html>
