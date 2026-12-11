@@ -31,14 +31,15 @@
   var paris=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',calendar:'gregory',
     numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit',
     hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-  var slots=[[600,610,'Petite pause'],[720,760,'Pause déjeuner'],[900,910,'Petite pause']];
+  var slots=[[600,610,'Petite pause'],[720,760,'Pause déjeuner']];
+  var afternoon={usual:[900,910,'Petite pause'],friday:[870,880,'Petite pause']};
   window.hubPauseAt=function(now){
     var p={};
     paris.formatToParts(now).forEach(function(k){p[k.type]=k.value});
     var day=new Date(Date.UTC(+p.year,+p.month-1,+p.day)).getUTCDay();
     if(day===0||day===6)return null;
     var m=Number(p.hour)*60+Number(p.minute);
-    var slot=slots.find(function(v){return v[0]<=m&&m<v[1]});
+    var slot=slots.concat([day===5?afternoon.friday:afternoon.usual]).find(function(v){return v[0]<=m&&m<v[1]});
     return slot?{key:p.year+'-'+p.month+'-'+p.day+'@'+slot[0],label:slot[2]}:null;
   };
 })();
