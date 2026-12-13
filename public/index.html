@@ -466,7 +466,7 @@ html.phone-mix{--phone-accent:#a22d61;--phone-line:color-mix(in srgb,var(--fg) 1
 .phone-mix .phone-dock{
   position:fixed;left:50%;transform:translateX(-50%);z-index:9;bottom:max(11px,env(safe-area-inset-bottom));
   width:min(calc(100% - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right))),474px);
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px 6px;border-radius:22px;border:1px solid var(--phone-line);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px 6px;border-radius:22px;border:1px solid var(--phone-line);
   background:color-mix(in srgb,var(--bg) 90%,var(--fg));backdrop-filter:blur(20px);box-shadow:0 9px 28px var(--glass-drop);
 }
 .phone-mix .phone-dock a,.phone-mix .phone-dock button{
@@ -749,6 +749,7 @@ html.phone-mix:has(.phone-sheet[open]){overflow:hidden}
 
 <nav class="phone-dock" id="phone-dock" aria-label="Navigation du Hub" hidden>
 <button type="button" id="phone-home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Projets</button>
+<a id="phone-portfolio" href="https://portfolio-mael-v5.onrender.com/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12c4 3 14 3 18 0m-9 0v3"/></svg>Portfolio</a>
 <a id="phone-gallery" href="https://portfolio-photo-mael.onrender.com/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4 16 4-3 3 2 4-4 5 5"/></svg>Galerie</a>
 <button id="phone-settings" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></svg>Réglages</button>
 </nav>
